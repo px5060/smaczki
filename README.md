@@ -130,8 +130,9 @@ engsoccerdata są oznaczone „°”. Na dole strony sekcja
 
 ## A. Automat w chmurze: codziennie, bez włączonego komputera
 
-GitHub Actions uruchamia aplikację co 3 godziny (GitHub potrafi opóźniać zaplanowane uruchomienia o kilka godzin,
-więc częstsze terminy dają świeżą stronę rano i szybciej dopisane wyniki) i publikuje stronę na GitHub Pages.
+GitHub Actions uruchamia aplikację co godzinę (GitHub opóźnia i pomija część zaplanowanych uruchomień – z 7 dziennych
+odbywały się 2–3 – więc częste terminy dają świeżą stronę: nowy terminarz także w środku tygodnia i szybciej dopisane wyniki)
+i publikuje stronę na GitHub Pages. Gdy publikacja padnie na chwilowym błędzie GitHuba, druga próba idzie po minucie.
 Powiadomienie na telefon przychodzi najwyżej raz dziennie i nie wcześniej niż o 7:00 (`NTFY_OD_GODZINY`).
 
 1. Załóż na GitHubie **publiczne** repozytorium (np. `smaczki`) i wrzuć do niego te pliki (kod nie zawiera kluczy ani danych).
