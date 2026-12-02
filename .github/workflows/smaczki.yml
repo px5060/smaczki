@@ -2,9 +2,9 @@ name: Smaczki dnia
 
 on:
   schedule:
-    # co 3 godziny (czas UTC; w Polsce +1 h zimą, +2 h latem). GitHub potrafi opóźniać zaplanowane uruchomienia
-    # o kilka godzin, więc częstsze terminy dają świeżą stronę rano i szybciej dopisane wyniki.
-    - cron: "23 2,5,8,11,14,17,20 * * *"
+    # co godzinę (czas UTC). GitHub opóźnia i pomija część zaplanowanych uruchomień (z 7 dziennych odbywały się 2–3),
+    # więc częste terminy dają świeżą stronę: nowy terminarz w środku tygodnia i szybciej dopisane wyniki.
+    - cron: "23 * * * *"
   workflow_dispatch:        # ręczne uruchomienie: zakładka Actions -> Smaczki dnia -> Run workflow
 
 permissions:
@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: ${{ steps.deploy.outputs.page_url || steps.deploy2.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
 
@@ -53,7 +53,17 @@ jobs:
         with:
           path: site
 
+      # Publikacja czasem pada na chwilowym błędzie GitHuba („Fetching artifact metadata failed”) – wtedy druga próba po minucie.
       - id: deploy
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+
+      - name: Przerwa przed ponowną publikacją
+        if: steps.deploy.outcome == 'failure'
+        run: sleep 60
+
+      - id: deploy2
+        if: steps.deploy.outcome == 'failure'
         uses: actions/deploy-pages@v4
 
       - name: Utrzymanie harmonogramu (GitHub wyłącza go po 60 dniach bez zmian w repo)
