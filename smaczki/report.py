@@ -367,6 +367,17 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system
 main{max-width:680px;margin:0 auto;padding:16px 16px 40px}
 h1{font-size:1.5rem;margin:.2rem 0 .1rem}
 .sub{color:var(--muted);font-size:.85rem;margin:0 0 .8rem}
+.odsw{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;margin:-.4rem 0 .7rem;font-size:.8rem;color:var(--muted)}
+.odsw button,.odsw-klucz button{font:inherit;font-size:.85rem;border:1px solid var(--line);background:var(--card);color:var(--ink);
+border-radius:999px;padding:.3rem .85rem;cursor:pointer}
+.odsw button:disabled{opacity:.55;cursor:default}
+.odsw button.lnk,.odsw-klucz button.lnk{border:0;background:none;padding:0;color:var(--muted);text-decoration:underline;font-size:.78rem}
+.odsw-klucz{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:.7rem .8rem;margin:0 0 .8rem;font-size:.82rem}
+.odsw-klucz p{margin:.2rem 0 .4rem}
+.odsw-klucz input{width:100%;font:inherit;font-size:.9rem;padding:.45rem .55rem;border:1px solid var(--line);border-radius:8px;
+background:var(--bg);color:var(--ink);margin:.2rem 0 .5rem}
+.odsw-klucz .rzad{display:flex;gap:.8rem;align-items:center;flex-wrap:wrap}
+.odsw-klucz details{margin-top:.6rem;color:var(--muted)}
 .warn{background:#fff3cd;color:#5c4400;border-radius:10px;padding:.6rem .8rem;font-size:.85rem;margin:.5rem 0}
 @media (prefers-color-scheme:dark){.warn{background:#3d3210;color:#f5e2a8}}
 h2{font-size:1.05rem;margin:1.6rem 0 .6rem;padding-bottom:.3rem;border-bottom:1px solid var(--line)}
@@ -961,6 +972,7 @@ def raport_html(pozycje, info, dzis, od, do):
 <body><main>
 <h1>Smaczki meczowe</h1>
 <p class="sub">{_podtytul(info)}</p>
+{_odswiez_html(teraz)}
 {ostrz}
 {kalendarz}
 {"".join(panele)}
@@ -972,6 +984,7 @@ W tabelach 1X2: 1 = wygrana gospodarza, X = remis, 2 = wygrana gości (wyróżni
 {_dane_html(info)}
 Wygenerowano {teraz}.</footer>
 </main>
+<script>{ODSWIEZ_JS}</script>
 <script>
 (function () {{
   var przyciski = document.querySelectorAll(".kal button");
@@ -1039,6 +1052,108 @@ Wygenerowano {teraz}.</footer>
 }})();
 </script>
 </body></html>
+"""
+
+
+def _odswiez_html(teraz):
+    """Przycisk „Odśwież”: uruchamia aktualizację strony na GitHubie (workflow_dispatch) kluczem zapisanym tylko w telefonie
+    (localStorage; strona jest publiczna, klucz nie). Zaplanowane uruchomienia GitHub często pomija albo opóźnia o godziny."""
+    return f"""<div class="odsw"><button type="button" id="odsw" hidden>⟳ Odśwież</button>
+<span id="odsw-st">strona z {e(teraz)}</span><button type="button" class="lnk" id="odsw-ust" hidden>klucz</button></div>
+<div class="odsw-klucz" id="odsw-klucz" hidden>
+<p id="odsw-pow"></p>
+<p>Przycisk uruchamia aktualizację strony na GitHubie. Potrzebny jest do tego klucz GitHub zapisany tylko w tym telefonie
+(strona jest publiczna, klucz nie).</p>
+<input type="password" id="odsw-tok" placeholder="github_pat_…" autocomplete="off" spellcheck="false">
+<div class="rzad"><button type="button" id="odsw-zap">Zapisz i odśwież</button>
+<button type="button" class="lnk" id="odsw-usun">Usuń zapisany klucz</button>
+<button type="button" class="lnk" id="odsw-zamk">Zamknij</button></div>
+<details><summary>Jak zrobić klucz (raz)</summary>
+1. github.com → Settings → Developer settings → Personal access tokens → <b>Fine-grained tokens</b> → Generate new token.<br>
+2. Repository access: <b>Only select repositories</b> → wybierz repo ze smaczkami.<br>
+3. Permissions → Repository → <b>Actions: Read and write</b>. Expiration: np. 1 rok.<br>
+4. Skopiuj klucz (github_pat_…) i wklej wyżej.<br>
+Albo dopisz repo ze smaczkami i uprawnienie Actions do klucza, którego używa MOJE – wtedy przycisk weźmie go sam.
+</details></div>"""
+
+
+# surowy napis (r"""): \. w wyrażeniu regularnym JS
+ODSWIEZ_JS = r"""
+(function () {
+  var KL = "smaczki_gh", przycisk = document.getElementById("odsw"), st = document.getElementById("odsw-st");
+  var panel = document.getElementById("odsw-klucz"), pole = document.getElementById("odsw-tok");
+  var ust = document.getElementById("odsw-ust");
+  var m = location.hostname.match(/^([^.]+)\.github\.io$/), repo = m && location.pathname.split("/")[1];
+  if (!przycisk || !repo) return;   // podgląd z pliku: przycisku nie ma
+  przycisk.hidden = false; ust.hidden = false;
+  var API = "https://api.github.com/repos/" + m[1] + "/" + repo + "/actions";
+  function lsGet(k) { try { return localStorage.getItem(k) || ""; } catch (x) { return ""; } }
+  function lsSet(k, v) { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (x) {} }
+  function kluczMoje() { try { return (JSON.parse(lsGet("moje_v1_gh") || "{}") || {}).tok || ""; } catch (x) { return ""; } }
+  function nagl(t) { return { Authorization: "Bearer " + t, Accept: "application/vnd.github+json" }; }
+  function pisz(t) { st.textContent = t; }
+  function pokazPanel(powod) {
+    document.getElementById("odsw-pow").textContent = powod || "";
+    panel.hidden = false; pole.value = ""; przycisk.disabled = false;
+  }
+  function czekaj(t, t0) {
+    var koniec = t0 + 15 * 60000;
+    (function krok() {
+      if (Date.now() > koniec) { przycisk.disabled = false; pisz("Aktualizacja trwa dłużej niż zwykle – zajrzyj później."); return; }
+      fetch(API + "/runs?event=workflow_dispatch&per_page=5", { headers: nagl(t), cache: "no-store" })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          var run = (d.workflow_runs || []).filter(function (x) { return Date.parse(x.created_at) >= t0 - 60000; }).pop();
+          if (!run) pisz("Aktualizacja czeka na start…");
+          else if (run.status !== "completed") pisz(run.status === "in_progress" ? "Liczę smaczki… (zwykle 1–2 min)" : "Aktualizacja w kolejce…");
+          else if (run.conclusion === "success") {
+            pisz("Gotowe – wczytuję nową stronę…");
+            setTimeout(function () { location.replace(location.pathname + "?t=" + Date.now() + location.hash); }, 8000);
+            return;
+          } else {
+            przycisk.disabled = false; pisz("Aktualizacja nie powiodła się – ");
+            var a = document.createElement("a"); a.href = run.html_url; a.textContent = "szczegóły"; st.appendChild(a);
+            return;
+          }
+          setTimeout(krok, 10000);
+        })
+        .catch(function () { setTimeout(krok, 15000); });
+    })();
+  }
+  function uruchom(t, zrodlo) {
+    przycisk.disabled = true; panel.hidden = true; pisz("Uruchamiam aktualizację…");
+    var t0 = Date.now();
+    fetch(API + "/workflows/smaczki.yml/dispatches", { method: "POST", headers: nagl(t), body: JSON.stringify({ ref: "main" }) })
+      .then(function (r) {
+        if (r.status === 204) { pisz("Aktualizacja ruszyła…"); czekaj(t, t0); return; }
+        if (r.status === 401 || r.status === 403 || r.status === 404) {
+          pisz("");
+          pokazPanel(zrodlo === "moje" ? "Klucz z MOJE nie ma uprawnień do aktualizacji smaczków – wklej klucz do smaczków albo dopisz je w GitHubie."
+                                       : "Klucz nie działa (wygasł albo nie ma uprawnień Actions) – wklej nowy.");
+          return;
+        }
+        przycisk.disabled = false; pisz("GitHub odpowiedział " + r.status + " – spróbuj za chwilę.");
+      })
+      .catch(function () { przycisk.disabled = false; pisz("Brak połączenia z GitHubem – spróbuj za chwilę."); });
+  }
+  przycisk.addEventListener("click", function () {
+    var t = lsGet(KL);
+    if (t) return uruchom(t, "wlasny");
+    t = kluczMoje();
+    if (t) return uruchom(t, "moje");
+    pokazPanel("");
+  });
+  document.getElementById("odsw-zap").addEventListener("click", function () {
+    var t = pole.value.trim();
+    if (!t) { pole.focus(); return; }
+    lsSet(KL, t); uruchom(t, "wlasny");
+  });
+  document.getElementById("odsw-usun").addEventListener("click", function () {
+    lsSet(KL, ""); pole.value = ""; document.getElementById("odsw-pow").textContent = "Zapisany klucz usunięty z tego telefonu.";
+  });
+  document.getElementById("odsw-zamk").addEventListener("click", function () { panel.hidden = true; });
+  ust.addEventListener("click", function () { if (panel.hidden) pokazPanel(lsGet(KL) ? "Klucz jest zapisany w tym telefonie." : ""); else panel.hidden = true; });
+})();
 """
 
 

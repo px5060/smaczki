@@ -86,6 +86,7 @@ data i para) jest liczony raz, a sezon, który jest w archiwum, zostaje z archiw
 
 ### Strona
 
+Pod tytułem **⟳ Odśwież** (aktualizacja na żądanie, opis w części A, pkt 7) i godzina, z której jest strona.
 U góry **kalendarz**: kolejne dni z meczami (terminarz football-data.co.uk obejmuje zwykle kilka najbliższych dni),
 przy każdym dniu liczba meczów z ★, a przed nimi (szare) **minione dni** – ostatnie 7 (`DNI_WSTECZ`).
 Strona otwiera się na dzisiejszym dniu.
@@ -146,6 +147,15 @@ Powiadomienie na telefon przychodzi najwyżej raz dziennie i nie wcześniej niż
    Powiadomienie przychodzi najwyżej raz dziennie; kliknięcie otwiera stronę.
 6. *(opcjonalnie)* Klucz API-Football jako secret `API_FOOTBALL_KEY` (dla klucza z RapidAPI dodatkowo zmienna
    `API_FOOTBALL_HOST` = `api-football-v1.p.rapidapi.com` w zakładce *Variables*).
+
+7. *(opcjonalnie)* **Przycisk „⟳ Odśwież”** na stronie: uruchamia aktualizację od razu (GitHub mimo harmonogramu „co godzinę”
+   robi często tylko 2–3 uruchomienia dziennie, a nowy terminarz football-data.co.uk pojawia się np. w piątek w ciągu dnia).
+   Potrzebny jest klucz GitHub zapisany tylko w telefonie (pamięć przeglądarki; strona i repo go nie zawierają):
+   **github.com → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**,
+   Repository access: tylko repo ze smaczkami, Permissions → Repository → **Actions: Read and write**. Za pierwszym razem
+   przycisk prosi o wklejenie klucza („klucz” obok – zmiana albo usunięcie). Jeśli na tym samym adresie
+   (`<login>.github.io`) działa MOJE, a jej klucz ma też repo ze smaczkami i uprawnienie Actions, przycisk weźmie go sam.
+   Po kliknięciu strona pokazuje postęp (kolejka → liczenie, zwykle 1–2 min) i sama wczytuje nową wersję.
 
 GitHub wyłącza harmonogram w repo bez zmian przez 60 dni. Ostatni krok workflow co dzień go ponownie włącza.
 Gdyby mimo to został wyłączony, GitHub przyśle e-mail: wystarczy kliknąć **Enable workflow** w zakładce Actions.

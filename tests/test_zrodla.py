@@ -281,6 +281,8 @@ class TestCLI(Tmp):
         self.assertIn("Luton Town – Sheffield United", strona)
         self.assertIn("Pokaż wyniki", strona)                 # podgląd meczów po kliknięciu
         self.assertIn("01.10.2022<sup>°</sup>", strona)      # wynik spoza archiwum oznaczony
+        self.assertIn('id="odsw"', strona)                  # przycisk „Odśwież” (aktualizacja z telefonu)
+        self.assertIn("/workflows/smaczki.yml/dispatches", strona)
         self.assertNotIn("Wolverhampton Wanderers – Sheffield United", strona)  # mecz bez serii – niepokazywany
         self.assertIn("Skąd dane i czy są kompletne", strona)
         # kalendarz dni u góry, rozwijane zakładki lig, ostateczna predykcja każdego dnia
