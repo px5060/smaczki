@@ -134,6 +134,12 @@ engsoccerdata są oznaczone „°”. Na dole strony sekcja
 GitHub Actions uruchamia aplikację co godzinę (GitHub opóźnia i pomija część zaplanowanych uruchomień – z 7 dziennych
 odbywały się 2–3 – więc częste terminy dają świeżą stronę: nowy terminarz także w środku tygodnia i szybciej dopisane wyniki)
 i publikuje stronę na GitHub Pages. Gdy publikacja padnie na chwilowym błędzie GitHuba, druga próba idzie po minucie.
+**Nowy terminarz** (football-data.co.uk dodaje go w ciągu dnia, zwykle we wtorek i w piątek ok. 12–16 w Polsce) łapie
+osobny workflow **„Czekanie na terminarz”** (`.github/workflows/terminarz.yml`, skrypt `.github/terminarz.sh`): rusza rano,
+co 5 minut sprawdza datę pliku `fixtures.csv` i gdy jest nowsza niż ostatnia aktualizacja strony, od razu uruchamia
+„Smaczki dnia” – strona ma nowe mecze kilka minut po ich pojawieniu się. Czeka najwyżej do 18:00 UTC; przed limitem 6 h
+zadania GitHuba przekazuje czekanie następnemu uruchomieniu. Gdy jego poranny harmonogram zostanie pominięty, uruchamia go
+też „Smaczki dnia” (zaplanowane uruchomienie między 8 a 17 UTC). Na publicznym repo minuty Actions są bezpłatne.
 Powiadomienie na telefon przychodzi najwyżej raz dziennie i nie wcześniej niż o 7:00 (`NTFY_OD_GODZINY`).
 
 1. Załóż na GitHubie **publiczne** repozytorium (np. `smaczki`) i wrzuć do niego te pliki (kod nie zawiera kluczy ani danych).
@@ -149,7 +155,7 @@ Powiadomienie na telefon przychodzi najwyżej raz dziennie i nie wcześniej niż
    `API_FOOTBALL_HOST` = `api-football-v1.p.rapidapi.com` w zakładce *Variables*).
 
 7. *(opcjonalnie)* **Przycisk „⟳ Odśwież”** na stronie: uruchamia aktualizację od razu (GitHub mimo harmonogramu „co godzinę”
-   robi często tylko 2–3 uruchomienia dziennie, a nowy terminarz football-data.co.uk pojawia się np. w piątek w ciągu dnia).
+   robi często tylko 1–3 uruchomienia dziennie; nowy terminarz łapie „Czekanie na terminarz”, przycisk to zapas na resztę).
    Potrzebny jest klucz GitHub zapisany tylko w telefonie (pamięć przeglądarki; strona i repo go nie zawierają):
    **github.com → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**,
    Repository access: tylko repo ze smaczkami, Permissions → Repository → **Actions: Read and write**. Za pierwszym razem
@@ -157,7 +163,8 @@ Powiadomienie na telefon przychodzi najwyżej raz dziennie i nie wcześniej niż
    (`<login>.github.io`) działa MOJE, a jej klucz ma też repo ze smaczkami i uprawnienie Actions, przycisk weźmie go sam.
    Po kliknięciu strona pokazuje postęp (kolejka → liczenie, zwykle 1–2 min) i sama wczytuje nową wersję.
 
-GitHub wyłącza harmonogram w repo bez zmian przez 60 dni. Ostatni krok workflow co dzień go ponownie włącza.
+GitHub wyłącza harmonogram w repo bez zmian przez 60 dni. Ostatni krok „Smaczki dnia” co dzień włącza go ponownie
+(oba workflow).
 Gdyby mimo to został wyłączony, GitHub przyśle e-mail: wystarczy kliknąć **Enable workflow** w zakładce Actions.
 
 ## B. Na komputerze z Windows

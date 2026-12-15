@@ -71,4 +71,14 @@ jobs:
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/smaczki.yml/enable"
+        run: |
+          for w in smaczki.yml terminarz.yml; do
+            gh api -X PUT "repos/${{ github.repository }}/actions/workflows/$w/enable" || true
+          done
+          # Zapasowy start „Czekania na terminarz” (jego poranny harmonogram też bywa pomijany).
+          # Gdy czekanie już trwa, to uruchomienie tylko stanie w kolejce; gdy terminarz jest już na stronie – skończy się od razu.
+          godz=$(date -u +%H)
+          if [ "$godz" -ge 8 ] && [ "$godz" -lt 17 ]; then
+            gh api -X POST "repos/${{ github.repository }}/actions/workflows/terminarz.yml/dispatches" \
+              -f ref="${{ github.event.repository.default_branch }}"
+          fi
