@@ -48,5 +48,9 @@ while :; do
     uruchom terminarz.yml || echo "  nie udało się – czekanie wznowi następny termin harmonogramu."
     exit 0
   fi
-  sleep "${CO_ILE:-300}"
+  # następne sprawdzenie za CO_ILE s, ale nie później niż limit czasu albo godzina końca
+  nast=$((teraz + ${CO_ILE:-1800}))
+  [ "$nast" -gt "$limit" ] && nast=$limit
+  [ "$nast" -gt "$koniec" ] && nast=$koniec
+  sleep $((nast > teraz ? nast - teraz : 1))
 done

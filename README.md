@@ -136,8 +136,8 @@ odbywały się 2–3 – więc częste terminy dają świeżą stronę: nowy ter
 i publikuje stronę na GitHub Pages. Gdy publikacja padnie na chwilowym błędzie GitHuba, druga próba idzie po minucie.
 **Nowy terminarz** (football-data.co.uk dodaje go w ciągu dnia, zwykle we wtorek i w piątek ok. 12–16 w Polsce) łapie
 osobny workflow **„Czekanie na terminarz”** (`.github/workflows/terminarz.yml`, skrypt `.github/terminarz.sh`): rusza rano,
-co 5 minut sprawdza datę pliku `fixtures.csv` i gdy jest nowsza niż ostatnia aktualizacja strony, od razu uruchamia
-„Smaczki dnia” – strona ma nowe mecze kilka minut po ich pojawieniu się. Czeka najwyżej do 18:00 UTC; przed limitem 6 h
+co 30 minut sprawdza datę pliku `fixtures.csv` i gdy jest nowsza niż ostatnia aktualizacja strony, od razu uruchamia
+„Smaczki dnia” – strona ma nowe mecze najwyżej ok. pół godziny po ich pojawieniu się. Czeka najwyżej do 18:00 UTC; przed limitem 6 h
 zadania GitHuba przekazuje czekanie następnemu uruchomieniu. Gdy jego poranny harmonogram zostanie pominięty, uruchamia go
 też „Smaczki dnia” (zaplanowane uruchomienie między 8 a 17 UTC). Na publicznym repo minuty Actions są bezpłatne.
 Powiadomienie na telefon przychodzi najwyżej raz dziennie i nie wcześniej niż o 7:00 (`NTFY_OD_GODZINY`).

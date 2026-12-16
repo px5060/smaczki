@@ -2,7 +2,7 @@ name: Czekanie na terminarz
 
 # football-data.co.uk dodaje nowy terminarz (fixtures.csv) w ciągu dnia (zwykle wtorek i piątek, ok. 11–16 UTC).
 # Harmonogram GitHuba jest zawodny (z 24 terminów „co godzinę” odbywa się 1–3 na dobę, o przypadkowych porach),
-# więc to zadanie czeka na miejscu: co 5 minut sprawdza datę pliku i gdy jest nowsza niż ostatnia aktualizacja
+# więc to zadanie czeka na miejscu: co 30 minut sprawdza datę pliku i gdy jest nowsza niż ostatnia aktualizacja
 # strony, uruchamia „Smaczki dnia”. Wystarczy, że ruszy jeden z porannych terminów – czekanie samo się przedłuża.
 
 on:
@@ -33,5 +33,5 @@ jobs:
           REF: ${{ github.event.repository.default_branch }}
           URL: https://www.football-data.co.uk/fixtures.csv
           KONIEC_UTC: "18:00"     # później już nie czekamy (19:00 w Polsce zimą, 20:00 latem)
-          CO_ILE: "300"           # sekund między sprawdzeniami
+          CO_ILE: "1800"          # sekund między sprawdzeniami (30 min)
         run: bash .github/terminarz.sh
