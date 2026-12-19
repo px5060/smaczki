@@ -430,6 +430,12 @@ background:var(--card);border:1px solid var(--line);border-radius:14px;padding:.
 .kafel .kd{color:var(--star)}
 .kafel.akt{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
 .kafel.pusty{cursor:default;opacity:.55}
+.ulub{margin-left:auto;border:0;background:none;font:inherit;font-size:1.3rem;line-height:1;color:var(--muted);
+cursor:pointer;padding:.1rem .25rem;min-width:2rem}
+.badge+.ulub{margin-left:.3rem}
+.ulub.on{color:var(--accent)}
+.kafel.ulubione .ile{color:var(--accent)}
+.kafel.ulubione .ile.zero{color:var(--muted)}
 div.kraj[hidden]{display:none}
 .kal button.minal{background:var(--chip)}
 .kal button.minal .ile{color:var(--muted)}
@@ -719,8 +725,13 @@ def _karta(p, skut=None):
     else:
         fakty_html_typy = ""
     klasa = "card star" if p.dluga_historia else ("card" if p.fakty else "card plain")
-    return (f'<div class="{klasa}">'
-            f'<div class="top"><span class="chip">{e(p.liga)}</span><span>{godz}</span>{gw}</div>'
+    # ♡ ulubione (lista tylko w telefonie, ULUBIONE_JS); identyfikator meczu: dzień|gospodarz|gość
+    ul, serce = "", ""
+    if p.dzien:
+        ul = f' data-ul="{e(f"{p.dzien.isoformat()}|{p.h}|{p.v}")}" data-g="{godz}"'
+        serce = '<button type="button" class="ulub" aria-pressed="false" aria-label="Dodaj do ulubionych">♡</button>'
+    return (f'<div class="{klasa}"{ul}>'
+            f'<div class="top"><span class="chip">{e(p.liga)}</span><span>{godz}</span>{gw}{serce}</div>'
             f'<div class="teams">{e(p.h)} – {e(p.v)}'
             + (f' <span class="rez">{p.rezultat[0]}:{p.rezultat[1]}</span>' if p.rezultat else "")
             + (' <span class="rez czeka">⏳ czeka na wynik</span>' if p.czeka else "") + '</div>'
@@ -892,6 +903,14 @@ def _kafle_html(dnia, info, skut):
         jedna = len(ligi) == 1
         kraje.append(f'<div class="kraj" data-k="{kod}" hidden>'
                      + "".join(_liga_html(n, m, skut, otwarta=jedna) for n, m in ligi) + "</div>")
+    if any(p.ma_serie for p in dnia):  # ♥ Ulubione: mecze dnia oznaczone ♡ (wypełnia ULUBIONE_JS)
+        kafle.insert(0, '<button type="button" class="kafel ulubione" data-k="ulubione" aria-expanded="false">'
+                        '<span class="kn">Ulubione</span><span class="ile zero">♥ 0</span>'
+                        '<span class="km">dodaj ♡ przy meczu</span></button>')
+        kraje.insert(0, '<div class="kraj" data-k="ulubione" hidden><div class="ul-lista"></div>'
+                        '<p class="empty ul-pusto">Brak ulubionych tego dnia – dotknij ♡ przy meczu w lidze, '
+                        'a mecz pojawi się tutaj. Tu też go usuniesz (♥). Lista jest zapisana tylko w tym telefonie.</p>'
+                        '</div>')
     return f'<div class="kafle">{"".join(kafle)}</div>' + "".join(kraje)
 
 
@@ -985,6 +1004,7 @@ W tabelach 1X2: 1 = wygrana gospodarza, X = remis, 2 = wygrana gości (wyróżni
 Wygenerowano {teraz}.</footer>
 </main>
 <script>{ODSWIEZ_JS}</script>
+<script>{ULUBIONE_JS}</script>
 <script>
 (function () {{
   var przyciski = document.querySelectorAll(".kal button");
@@ -1052,6 +1072,66 @@ Wygenerowano {teraz}.</footer>
 }})();
 </script>
 </body></html>
+"""
+
+
+# Ulubione: ♡ przy meczu dodaje go do listy (localStorage „smaczki_ulubione”, tylko w tym telefonie), kafelek
+# „♥ Ulubione” w dniu pokazuje kopie oznaczonych kart (według godziny); ♥ w karcie – usunięcie. Wpisy sprzed 30 dni
+# są usuwane przy otwarciu strony.
+ULUBIONE_JS = r"""
+(function () {
+  var KL = "smaczki_ulubione";
+  function wczytaj() {
+    try { var a = JSON.parse(localStorage.getItem(KL) || "[]"); return Array.isArray(a) ? a : []; } catch (x) { return []; }
+  }
+  function zapisz() { try { localStorage.setItem(KL, JSON.stringify(ul)); } catch (x) {} }
+  var t = new Date(); t.setDate(t.getDate() - 30);
+  var granica = t.getFullYear() + "-" + ("0" + (t.getMonth() + 1)).slice(-2) + "-" + ("0" + t.getDate()).slice(-2);
+  var ul = wczytaj().filter(function (id) { return typeof id === "string" && id.slice(0, 10) >= granica; });
+  zapisz();
+  function jest(id) { return ul.indexOf(id) >= 0; }
+  function odmiana(n) { return n === 1 ? "mecz" : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)) ? "mecze" : "meczów"; }
+  function odswiez() {
+    document.querySelectorAll("section.dzien").forEach(function (s) {
+      var panel = s.querySelector('div.kraj[data-k="ulubione"]');
+      if (!panel) return;
+      var lista = panel.querySelector(".ul-lista"), pusto = panel.querySelector(".ul-pusto");
+      var karty = [];
+      s.querySelectorAll("div.kraj .card[data-ul]").forEach(function (c, i) {
+        if (!panel.contains(c) && jest(c.getAttribute("data-ul"))) karty.push({ c: c, i: i, g: c.getAttribute("data-g") || "99:99" });
+      });
+      karty.sort(function (a, b) { return a.g < b.g ? -1 : a.g > b.g ? 1 : a.i - b.i; });
+      while (lista.firstChild) lista.removeChild(lista.firstChild);
+      karty.forEach(function (k) { lista.appendChild(k.c.cloneNode(true)); });
+      pusto.hidden = karty.length > 0;
+      var kafel = s.querySelector('.kafel[data-k="ulubione"]');
+      if (kafel) {
+        var ile = kafel.querySelector(".ile"), km = kafel.querySelector(".km");
+        ile.textContent = "♥ " + karty.length;
+        ile.classList.toggle("zero", !karty.length);
+        km.textContent = karty.length ? odmiana(karty.length) + " w ulubionych" : "dodaj ♡ przy meczu";
+      }
+    });
+    document.querySelectorAll(".card[data-ul] .ulub").forEach(function (b) {
+      var on = jest(b.closest(".card").getAttribute("data-ul"));
+      b.textContent = on ? "♥" : "♡";
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      b.setAttribute("aria-label", on ? "Usuń z ulubionych" : "Dodaj do ulubionych");
+    });
+  }
+  document.addEventListener("click", function (ev) {
+    var b = ev.target.closest ? ev.target.closest(".ulub") : null;
+    if (!b) return;
+    ev.preventDefault();
+    var id = b.closest(".card").getAttribute("data-ul");
+    var i = ul.indexOf(id);
+    if (i >= 0) ul.splice(i, 1); else ul.push(id);
+    zapisz();
+    odswiez();
+  });
+  odswiez();
+})();
 """
 
 

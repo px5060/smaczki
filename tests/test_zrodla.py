@@ -283,6 +283,11 @@ class TestCLI(Tmp):
         self.assertIn("01.10.2022<sup>°</sup>", strona)      # wynik spoza archiwum oznaczony
         self.assertIn('id="odsw"', strona)                  # przycisk „Odśwież” (aktualizacja z telefonu)
         self.assertIn("/workflows/smaczki.yml/dispatches", strona)
+        self.assertIn('class="kafel ulubione" data-k="ulubione"', strona)  # kafelek „♥ Ulubione” w dniu
+        self.assertIn('<div class="kraj" data-k="ulubione" hidden>', strona)
+        self.assertIn('data-ul="2026-11-06|Luton Town|Sheffield United"', strona)  # ♡ przy meczu: dzień|gospodarz|gość
+        self.assertIn('class="ulub"', strona)
+        self.assertIn('"smaczki_ulubione"', strona)                       # lista tylko w telefonie (localStorage)
         self.assertNotIn("Wolverhampton Wanderers – Sheffield United", strona)  # mecz bez serii – niepokazywany
         self.assertIn("Skąd dane i czy są kompletne", strona)
         # kalendarz dni u góry, rozwijane zakładki lig, ostateczna predykcja każdego dnia
