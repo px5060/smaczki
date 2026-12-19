@@ -106,6 +106,10 @@ strona wygenerowana poprzedniego dnia i tak otwiera się na właściwym dniu. Po
 **ligi kraju** jako rozwijane zakładki z licznikami (Anglia: Premier League, Championship, League One, League Two; Niemcy: Bundesliga i 2. Bundesliga;
 kraj z jedną ligą: od razu rozwinięta); po rozwinięciu mecze ze smaczkami, od najciekawszego. Ponowne
 kliknięcie kafelka go zamyka. Wybrany dzień i kraj są zapamiętane w adresie (#RRRR-MM-DD/kraj).
+**♥ Ulubione:** przy każdym meczu jest **♡** – dotknięcie dodaje mecz do ulubionych (♥), ponowne usuwa. Pierwszy kafelek
+dnia, **„Ulubione”**, pokazuje liczbę ulubionych meczów tego dnia, a po kliknięciu same te mecze (według godziny, z nazwą
+ligi) – stamtąd też można je usunąć (♥). Lista jest zapisana tylko w tym telefonie/przeglądarce (pamięć przeglądarki,
+nic nie trafia do repo), wpisy starsze niż 30 dni znikają same.
 **Mecze bez żadnej serii** (1X2, under/over, obie strzelą, dokładny wynik) **nie są pokazywane**; liga bez nich
 ma dopisek „brak smaczków”. Na dole dnia **ostateczna predykcja dnia** i pod nią **wszystkie typy dnia**: każdy mecz z serią
 w jednej linii (godzina, mecz, ostateczny typ, kurs, długość serii), od najdłuższej serii.
