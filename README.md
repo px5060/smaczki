@@ -26,6 +26,7 @@ Przykład z 7.11.2026:
 |---|---|---|
 | Historia do maja 2025: Anglia od 08.09.1888 (208 028 meczów), Hiszpania od 1929, Włochy od 1929, Niemcy od 1963, Francja od 1933, Holandia od 1956 | [engsoccerdata](https://github.com/jalapic/engsoccerdata), pliki `data-raw/<kraj>.csv`, pobierane automatycznie przy pierwszym użyciu kraju (nie są w repo) | nie |
 | Brakujące w archiwum sezony (Anglia 2022/23, Francja 1994/95), wyniki od sezonu 2025/26 i terminarz najbliższych dni | **football-data.co.uk**: pliki `mmz4281/<sezon>/<liga>.csv` (E0–E3, SP1, I1, D1, D2, F1, N1; wyniki aktualizowane ok. 2 razy w tygodniu) i `fixtures.csv` (mecze najbliższych dni) | nie |
+| Hokej (NHL): wszystkie mecze sezonu zasadniczego od 1917/18, wyniki i terminarz | oficjalne API NHL `api-web.nhle.com/v1/schedule/<data>` (tygodniowe terminarze; zakończone sezony w `dane/nhl/`, bieżący przy każdym uruchomieniu) | nie |
 | …albo zamiast tego | API-Football v3 (jedno zapytanie na ligę i sezon: ok. 12 przy pierwszym uruchomieniu, potem 4) | tak, `API_FOOTBALL_KEY` |
 
 Domyślnie (`--zrodlo auto`): API-Football, jeśli ustawiony jest klucz, w przeciwnym razie football-data.co.uk.
@@ -121,6 +122,29 @@ o ile w chwili przerwania spełniały próg smaczka (ta sama zasada co dla obecn
 Pod legendą spis wcześniejszych serii z latami, np. „2008–2020: Birmingham City bez wygranej z Swansea City – 6 meczów;
 1982–1995: poniżej 2.5 bramki 10 razy z rzędu; 1953–1980: Birmingham City wygrał 6 razy z rzędu”. To samo zaznaczenie
 (zielone i niebieskie) jest w tabelach „Pokaż wyniki”.
+
+### Hokej (NHL)
+
+Pod kafelkami krajów jest pasek **🏒 Hokej · NHL** (na całą szerokość – inny sport): ★ i liczba meczów NHL ze smaczkami
+tego dnia, liczba meczów, ile z długą historią, a w minionych dniach ✔/✘ serii. Kliknięcie pokazuje mecze ze smaczkami
+(od najciekawszego) z ♡ ulubionymi jak w piłce. Mecz jest pod **datą amerykańską** – w Polsce gra się w nocy, więc
+godzina na karcie jest polska, a po północy z dniem tygodnia (np. „pn 01:00” przy niedzieli). Wyniki z nocy widać
+rano pod „Wczoraj”.
+
+Serie liczone tak jak w piłce – **tylko mecze tej pary**, w dwóch układach: mecze u gospodarza z tym rywalem i wszystkie
+mecze pary (u siebie i na wyjeździe). Rodzaje: **wygrana w 60 min** (1/2), **remis po 60 min** (X – dogrywka i karne
+to remis po regulaminowym czasie), **wygrana licząc dogrywkę i karne** (zwycięzca meczu), **bez porażki w 60 min**
+(1X/X2), **powyżej/poniżej 5,5 gola** (od 8 meczów). Próg jak w piłce: seria od 4 meczów, rzadsza niż ok. 1 na 20 przy
+typowych wynikach sezonu; przy jednej drużynie w jednym układzie pokazywana jest tylko najmocniejsza seria (np. „wygrał
+7 razy z rzędu w 60 min” zamiast dodatkowo „nie przegrał w 60 min”). **Typ meczu** = typ najdłuższej serii (kursów NHL
+nie ma za darmo, więc przy równej długości – rzadsza seria). Drużyny przeniesione do innego miasta liczone są razem
+(Quebec → Colorado, Hartford → Carolina, Atlanta Thrashers → Winnipeg …; mapa w `smaczki/aliasy/nhl.json`), Utah to
+nowa franczyza (tak liczy NHL). Tylko sezon zasadniczy – bez play-offów. Progi: `HOKEJ_*` w `smaczki/config.py`;
+`--bez-hokeja` – strona bez paska. Pierwsze uruchomienie pobiera całą historię (ok. 2700 zapytań, ok. 1 min), potem
+tylko bieżący sezon (ok. 30 zapytań).
+
+Na historii od 1990/91 typ najdłuższej serii trafiał w ok. 58% meczów (liczone przy każdym odświeżeniu, na dole strony
+w „Skąd dane”) – serię ma zwykle lepsza drużyna z niskim kursem, więc bez kursów nie wiadomo, czy to się opłaca.
 
 ### Podgląd wyników
 
@@ -371,7 +395,7 @@ dat, cache, budżet zapytań, mapowanie nazw, błąd planu), tryb bez klucza, po
 
 ## Ograniczenia
 
-- Tylko mecze ligowe (bez pucharów).
+- Tylko mecze ligowe (bez pucharów); w hokeju tylko sezon zasadniczy NHL (bez play-offów).
 - Kluby, które grały poza ligami z danych (np. w National League, w 2. lidze Hiszpanii, Włoch, Francji czy Holandii,
   w 3. lidze Niemiec),
   nie mają w danych meczów z tego okresu.

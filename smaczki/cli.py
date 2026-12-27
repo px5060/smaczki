@@ -12,12 +12,13 @@ import urllib.request
 import pandas as pd
 
 from . import config as C
+from . import hokej as H
 from . import kopia, skutecznosc
 from .data_loader import (BladDanych, Mecz, pobierz_archiwum, wczytaj_archiwum, wlaczone_ligi,
                           wybierz_ligi, zbierz, zbierz_kraje)
 from .names import Nazwy
 from .report import Pozycja, ostateczny_tekst, powiadomienie, raport_html, raport_txt, typ_tekst
-from .rules import (fmt, karta_meczu, ostatni_u_gospodarza, ranking, smaczki, stawki_sezonow, wyniki_pary,
+from .rules import (fmt, karta_meczu, mecze, ostatni_u_gospodarza, ranking, smaczki, stawki_sezonow, wyniki_pary,
                     zakres_kraju)
 
 if hasattr(sys.stdout, "reconfigure"):  # polskie znaki w konsoli Windows
@@ -251,6 +252,15 @@ def cmd_terminarz(a, dzienny):
         sys.exit(f"Brak meczów do rozegrania w okresie {od} – {do}.")
     _ostrzez_nazwy(lista)
     info = _info(lista, wlasne)
+    # hokej (NHL) – kafelek na stronie; nie przy udawanej dacie (--dzis), samym archiwum ani --bez-hokeja
+    if (dzienny and a.html and C.HOKEJ_WLACZONY and not getattr(a, "bez_hokeja", False) and a.zrodlo != "brak"
+            and (not a.dzis or getattr(a, "hokej", False))):
+        hokej = H.zbierz(a.dane, dzis, od_terminarza, do)
+        if hokej is not None:
+            info["hokej"] = hokej
+            ze = [p for p in hokej.pozycje if p.fakty and p.mecz.data >= od]
+            print(f"Hokej (NHL): {mecze(len([p for p in hokej.pozycje if p.mecz.data >= od]))} od {od:%d.%m}, "
+                  f"ze smaczkami {len(ze)}; historia {hokej.liczba} meczów do {hokej.koniec:%d.%m.%Y}.")
     tytul = f"SMACZKI {'DNIA' if dzienny else 'KOLEJKI'} {od:%d.%m.%Y} – {do:%d.%m.%Y}"
     tekst = raport_txt(pozycje, info, tytul, wszystkie=a.wszystkie, po_dniach=dzienny)
     print(tekst)
@@ -462,6 +472,8 @@ def main(argv=None):
     p.add_argument("--wstecz", type=int, default=C.DNI_WSTECZ,
                    help=f"ile minionych dni pokazać na stronie z wynikami i oceną serii (domyślnie {C.DNI_WSTECZ})")
     p.add_argument("--ntfy", help="temat ntfy.sh do powiadomień (albo zmienna NTFY_TOPIC)")
+    p.add_argument("--bez-hokeja", action="store_true", help="strona bez kafelka Hokej (NHL)")
+    p.add_argument("--hokej", action="store_true", help=argparse.SUPPRESS)  # do testów: hokej także przy --dzis
 
     p = sub.add_parser("kolejka", parents=[wspolne], help="terminarz na N dni albo z pliku CSV")
     terminarzowe(p, 7, "raport_kolejka.txt")
