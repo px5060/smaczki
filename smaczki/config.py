@@ -103,3 +103,14 @@ NTFY_OD_GODZINY = 7
 # Ranking: pary, które grały ze sobą w ostatnich N latach, z co najmniej tyloma meczami u gospodarza
 RANKING_LAT = 3
 RANKING_MIN_MECZOW = 5
+
+# --- hokej: NHL (kafelek „🏒 Hokej” w każdym dniu strony; smaczki/hokej.py) ---
+HOKEJ_WLACZONY = True          # python -m smaczki dzis --bez-hokeja – jednorazowo bez hokeja
+HOKEJ_API = "https://api-web.nhle.com/v1/schedule/"  # oficjalne API NHL, bez klucza (tygodniowe terminarze z wynikami)
+HOKEJ_OD = 1917                # pierwszy sezon NHL (1917/18)
+HOKEJ_MIN_SERIA = 4            # jak w piłce: seria od 4 meczów …
+HOKEJ_MIN_RZADKOSC = 1.3       # … rzadsza niż ok. 1 na 20 (przy typowych wynikach sezonu)
+HOKEJ_MIN_SERIA_GOLI = 8       # powyżej/poniżej 5,5 gola – tylko długie serie, od 8 meczów
+HOKEJ_PROG_DNIA = 25           # ★ długa historia (waga liczona jak w piłce: 10 × rzadkość + 0,2 × lata serii)
+HOKEJ_MAKS_FAKTOW = 4          # najwyżej tyle serii przy meczu (najmocniejsze)
+HOKEJ_SKUTECZNOSC_OD = 1990    # od tego sezonu liczona skuteczność typu najdłuższej serii (na dole strony)

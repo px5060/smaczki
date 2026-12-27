@@ -16,6 +16,9 @@ strona na GitHub Pages odświeżana przez GitHub Actions (`.github/workflows/sma
   aliasy per kraj w `smaczki/aliasy/<kraj>.json`. Wycinek historii: bez „nigdy”, z „(dane od X)”, waga × 0,5.
   Kraje: Anglia, Hiszpania, Włochy, Niemcy, Francja, Holandia (innych nie dodawać bez prośby). Brakujący sezon
   w archiwum (Francja 1937/38, `Kraj.brak`): seria, która go obejmuje – zastrzeżenie zamiast „nigdy”.
+- Hokej (NHL, `smaczki/hokej.py`, na prośbę użytkownika): pasek „🏒 Hokej · NHL” pod kafelkami krajów, dane z oficjalnego
+  API NHL (api-web.nhle.com), serie par jak w piłce (wygrana/remis po 60 min, wygrana z dogrywką, bez porażki w 60 min,
+  ±5,5 gola), tylko sezon zasadniczy; progi `HOKEJ_*` w config. NBA – jeszcze nie (brak darmowego bieżącego źródła).
 - Strona: kalendarz dni, w dniu kafelki krajów (★ = liczba meczów ze smaczkami), po kliknięciu ligi kraju.
   Minione dni (7): smaczki sprzed meczu + wynik, ✔ seria utrzymała się / ✘ padła.
 - Tylko mecze ligowe. Puchary/baraże/Tarcza Wspólnoty – na razie nie (archiwum tylko do 2019, brak darmowego
