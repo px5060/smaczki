@@ -114,3 +114,16 @@ HOKEJ_MIN_SERIA_GOLI = 8       # powyżej/poniżej 5,5 gola – tylko długie se
 HOKEJ_PROG_DNIA = 25           # ★ długa historia (waga liczona jak w piłce: 10 × rzadkość + 0,2 × lata serii)
 HOKEJ_MAKS_FAKTOW = 4          # najwyżej tyle serii przy meczu (najmocniejsze)
 HOKEJ_SKUTECZNOSC_OD = 1990    # od tego sezonu liczona skuteczność typu najdłuższej serii (na dole strony)
+
+# --- koszykówka: NBA (pasek „🏀 Koszykówka · NBA”; smaczki/kosz.py) ---
+KOSZ_WLACZONY = True           # python -m smaczki dzis --bez-kosza – jednorazowo bez NBA
+KOSZ_ARCHIWUM_URL = "https://raw.githubusercontent.com/fivethirtyeight/data/master/nba-elo/nbaallelo.csv"  # 1946/47–2014/15
+KOSZ_BR_URL = "https://www.basketball-reference.com/leagues/NBA_{rok}_games{miesiac}.html"  # rok = rok końca sezonu
+KOSZ_BR_OD = 2015              # od sezonu 2015/16 terminarz i wyniki z Basketball-Reference (wcześniej archiwum)
+KOSZ_PRZERWA_S = 3.5           # przerwa między zapytaniami do Basketball-Reference (ich limit: 20 na minutę)
+KOSZ_ODSWIEZ_MIN = 45          # bieżący miesiąc pobierany ponownie najwcześniej po tylu minutach
+KOSZ_MIN_SERIA = 4             # jak w piłce: seria od 4 meczów …
+KOSZ_MIN_RZADKOSC = 1.3        # … rzadsza niż ok. 1 na 20 (wygrana gospodarza ok. 58%, więc u siebie zwykle od 6)
+KOSZ_PROG_DNIA = 25            # ★ długa historia (waga jak w piłce)
+KOSZ_MAKS_FAKTOW = 4
+KOSZ_SKUTECZNOSC_OD = 1990

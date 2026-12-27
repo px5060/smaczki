@@ -27,6 +27,8 @@ Przykład z 7.11.2026:
 | Historia do maja 2025: Anglia od 08.09.1888 (208 028 meczów), Hiszpania od 1929, Włochy od 1929, Niemcy od 1963, Francja od 1933, Holandia od 1956 | [engsoccerdata](https://github.com/jalapic/engsoccerdata), pliki `data-raw/<kraj>.csv`, pobierane automatycznie przy pierwszym użyciu kraju (nie są w repo) | nie |
 | Brakujące w archiwum sezony (Anglia 2022/23, Francja 1994/95), wyniki od sezonu 2025/26 i terminarz najbliższych dni | **football-data.co.uk**: pliki `mmz4281/<sezon>/<liga>.csv` (E0–E3, SP1, I1, D1, D2, F1, N1; wyniki aktualizowane ok. 2 razy w tygodniu) i `fixtures.csv` (mecze najbliższych dni) | nie |
 | Hokej (NHL): wszystkie mecze sezonu zasadniczego od 1917/18, wyniki i terminarz | oficjalne API NHL `api-web.nhle.com/v1/schedule/<data>` (tygodniowe terminarze; zakończone sezony w `dane/nhl/`, bieżący przy każdym uruchomieniu) | nie |
+| Koszykówka (NBA): sezon zasadniczy od 1946/47 do 2014/15 | archiwum FiveThirtyEight `github.com/fivethirtyeight/data` (`nba-elo/nbaallelo.csv`, pobierane raz do `dane/nba/`) | nie |
+| Koszykówka (NBA): od 2015/16, wyniki i terminarz | **Basketball-Reference**: strony miesięcy `leagues/NBA_<rok>_games-<miesiąc>.html` (zapytania co 3,5 s; zakończone miesiące raz, bieżący najwyżej co 45 min) | nie |
 | …albo zamiast tego | API-Football v3 (jedno zapytanie na ligę i sezon: ok. 12 przy pierwszym uruchomieniu, potem 4) | tak, `API_FOOTBALL_KEY` |
 
 Domyślnie (`--zrodlo auto`): API-Football, jeśli ustawiony jest klucz, w przeciwnym razie football-data.co.uk.
@@ -125,7 +127,7 @@ Pod legendą spis wcześniejszych serii z latami, np. „2008–2020: Birmingham
 
 ### Hokej (NHL)
 
-Pod kafelkami krajów jest pasek **🏒 Hokej · NHL** (na całą szerokość – inny sport): ★ i liczba meczów NHL ze smaczkami
+Pod kafelkami krajów są paski innych sportów (silnik i wygląd wspólny: `smaczki/sporty.py`). Pierwszy to **🏒 Hokej · NHL** (na całą szerokość – inny sport): ★ i liczba meczów NHL ze smaczkami
 tego dnia, liczba meczów, ile z długą historią, a w minionych dniach ✔/✘ serii. Kliknięcie pokazuje mecze ze smaczkami
 (od najciekawszego) z ♡ ulubionymi jak w piłce. Mecz jest pod **datą amerykańską** – w Polsce gra się w nocy, więc
 godzina na karcie jest polska, a po północy z dniem tygodnia (np. „pn 01:00” przy niedzieli). Wyniki z nocy widać
@@ -145,6 +147,19 @@ tylko bieżący sezon (ok. 30 zapytań).
 
 Na historii od 1990/91 typ najdłuższej serii trafiał w ok. 58% meczów (liczone przy każdym odświeżeniu, na dole strony
 w „Skąd dane”) – serię ma zwykle lepsza drużyna z niskim kursem, więc bez kursów nie wiadomo, czy to się opłaca.
+
+### Koszykówka (NBA)
+
+Pod paskiem hokeja jest pasek **🏀 Koszykówka · NBA** – działa tak samo (★, mecze ze smaczkami, ♡, ✔/✘ w minionych
+dniach, godziny polskie, mecz pod datą amerykańską). W koszykówce nie ma remisów, więc liczona jest jedna seria –
+**wygrana licząc dogrywkę** – w obu układach: mecze u gospodarza z tym rywalem (np. „Los Angeles Clippers wygrał u siebie
+z Washington Wizards 18 razy z rzędu”) i wszystkie mecze pary („Cleveland Cavaliers wygrał z Washington Wizards 18 razy
+z rzędu, u siebie i na wyjeździe”). Próg jak wszędzie: od 4 meczów i rzadziej niż ok. 1 na 20 – gospodarz wygrywa ok. 58%
+meczów, więc seria gospodarza zwykle od 6, gościa od 4. Typ meczu = zwycięzca z najdłuższej serii. Tylko sezon zasadniczy
+(bez play-in i play-offów); franczyzy po przeprowadzkach razem (Seattle → Oklahoma City, Charlotte 1988–2002 → dzisiejsze
+Hornets). Progi `KOSZ_*` w `smaczki/config.py`, `--bez-kosza` – strona bez paska. Pierwsze uruchomienie pobiera archiwum
+(18 MB) i sezony od 2015/16 z Basketball-Reference (ok. 100 stron, ok. 6 min), potem 1–3 strony na odświeżenie.
+Na historii od 1990/91 typ najdłuższej serii trafiał w ok. 67% meczów – to prawie zawsze faworyt z niskim kursem.
 
 ### Podgląd wyników
 
@@ -395,7 +410,9 @@ dat, cache, budżet zapytań, mapowanie nazw, błąd planu), tryb bez klucza, po
 
 ## Ograniczenia
 
-- Tylko mecze ligowe (bez pucharów); w hokeju tylko sezon zasadniczy NHL (bez play-offów).
+- Tylko mecze ligowe (bez pucharów); w hokeju i koszykówce tylko sezon zasadniczy NHL/NBA (bez play-offów).
+- NBA od 2015/16 jest odczytywane ze stron Basketball-Reference (nie oficjalne API) – gdy zmienią układ strony, pasek NBA
+  zniknie do czasu poprawki (reszta strony działa dalej).
 - Kluby, które grały poza ligami z danych (np. w National League, w 2. lidze Hiszpanii, Włoch, Francji czy Holandii,
   w 3. lidze Niemiec),
   nie mają w danych meczów z tego okresu.

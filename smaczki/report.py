@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 import pandas as pd
 
 from . import config as C
-from . import hokej as H
+from . import sporty as S
 from .rules import (TypWspolny, fmt, klucz_wyboru, kurs_typu, mecze, odmiana, przebieg_serii, rynek_typu,
                     serie_wczesniejsze, trafiony, typ_ostateczny, typy_wspolne)
 
@@ -431,10 +431,12 @@ background:var(--card);border:1px solid var(--line);border-radius:14px;padding:.
 .kafel .kd{color:var(--star)}
 .kafel.akt{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
 .kafel.pusty{cursor:default;opacity:.55}
-.kafel.hokej{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;align-items:baseline;column-gap:.7rem;
+.kafel.sport{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;align-items:baseline;column-gap:.7rem;
 border-left:4px solid #3b7dd8;margin-top:.25rem}
-.kafel.hokej .ile{font-size:1.2rem}
-.kafel.hokej.akt{border-left-color:var(--accent)}
+.kafel.sport.kosz{border-left-color:#e07a1f}
+.kafel.sport+.kafel.sport{margin-top:0}
+.kafel.sport .ile{font-size:1.2rem}
+.kafel.sport.akt{border-left-color:var(--accent)}
 .ulub{margin-left:auto;border:0;background:none;font:inherit;font-size:1.3rem;line-height:1;color:var(--muted);
 cursor:pointer;padding:.1rem .25rem;min-width:2rem}
 .badge+.ulub{margin-left:.3rem}
@@ -780,7 +782,7 @@ def _dane_html(info):
               "z football-data.co.uk (1 różnica na ok. 16 tys. meczów: Bristol Rovers – Barnet 26.03.1994).")
     li += _stan_lig_html(info)
     li += _skutecznosc_html(info)
-    li += [H.dane_html(info["hokej"])] if info.get("hokej") else []
+    li += [S.dane_html(w) for w in info.get("sporty") or []]
     return ('<details class="dane"><summary>Skąd dane i czy są kompletne</summary><ul>'
             + "".join(f"<li>{x}</li>" for x in li) + "</ul></details>")
 
@@ -817,7 +819,7 @@ def _dane_html_kraje(info, li, pobrano):
                   + (f" W smaczkach: „{e(z.w)}”." if z.w else "") + uz)
     li += _stan_lig_html(info)
     li += _skutecznosc_html(info, " (test na 4 ligach angielskich)")
-    li += [H.dane_html(info["hokej"])] if info.get("hokej") else []
+    li += [S.dane_html(w) for w in info.get("sporty") or []]
     return ('<details class="dane"><summary>Skąd dane i czy są kompletne</summary><ul>'
             + "".join(f"<li>{x}</li>" for x in li) + "</ul></details>")
 
@@ -889,9 +891,9 @@ def _kafel_wyniki(mecze_kraju):
     return f'<span class="kw">{tekst}</span>'
 
 
-def _kafle_html(dnia, info, skut, hokej=None, dzien=None, minal=False):
+def _kafle_html(dnia, info, skut, sporty=(), dzien=None, minal=False):
     """Kafelki krajów dnia (★ = liczba meczów ze smaczkami); kliknięcie kafelka pokazuje ligi kraju.
-    hokej – dane NHL (smaczki/hokej.py): na końcu kafelek „🏒 Hokej” z meczami NHL tego dnia."""
+    sporty – inne sporty (sporty.Wynik: hokej NHL, koszykówka NBA): pod krajami pasek każdego sportu z meczami dnia."""
     kafle, kraje = [], []
     for k, ligi in grupy(dnia, info, puste_ligi=True):
         mecze_kraju = [p for _, m in ligi for p in m]
@@ -911,12 +913,12 @@ def _kafle_html(dnia, info, skut, hokej=None, dzien=None, minal=False):
         jedna = len(ligi) == 1
         kraje.append(f'<div class="kraj" data-k="{kod}" hidden>'
                      + "".join(_liga_html(n, m, skut, otwarta=jedna) for n, m in ligi) + "</div>")
-    if hokej is not None:
-        k, panel = H.kafel(hokej, dzien, minal)
+    for w in sporty:
+        k, panel = S.kafel(w, dzien, minal)
         kafle.append(k)
         kraje.append(panel)
-    hokej_ze = hokej is not None and any(p.fakty for p in hokej.dnia(dzien))
-    if any(p.ma_serie for p in dnia) or hokej_ze:  # ♥ Ulubione: mecze dnia oznaczone ♡ (wypełnia ULUBIONE_JS)
+    inne_ze = any(p.fakty for w in sporty for p in w.dnia(dzien))
+    if any(p.ma_serie for p in dnia) or inne_ze:  # ♥ Ulubione: mecze dnia oznaczone ♡ (wypełnia ULUBIONE_JS)
         kafle.insert(0, '<button type="button" class="kafel ulubione" data-k="ulubione" aria-expanded="false">'
                         '<span class="kn">Ulubione</span><span class="ile zero">♥ 0</span>'
                         '<span class="km">dodaj ♡ przy meczu</span></button>')
@@ -952,19 +954,19 @@ def raport_html(pozycje, info, dzis, od, do):
     """Strona: kalendarz dni u góry; po wybraniu dnia kafelki krajów (★ = liczba meczów ze smaczkami),
     po kliknięciu kafelka rozwijane zakładki lig kraju; na dole ostateczna predykcja dnia."""
     skut = info.get("skutecznosc")
-    hokej = info.get("hokej")
+    sporty = info.get("sporty") or []
     wiele = len(_kraje(info)) > 1
-    dni = sorted({p.dzien for p in pozycje if p.dzien} | (hokej.dni if hokej else set()))
+    dni = sorted({p.dzien for p in pozycje if p.dzien}.union(*(w.dni for w in sporty)))
     przyciski, panele = [], []
     for dzien in dni:
         dnia = [p for p in pozycje if p.dzien == dzien]
-        hdnia = [p for p in hokej.dnia(dzien) if p.fakty] if hokej else []  # mecze NHL ze smaczkami
+        hdnia = [p for w in sporty for p in w.dnia(dzien) if p.fakty]  # mecze innych sportów ze smaczkami
         gw = sum(1 for p in dnia if p.dluga_historia) + sum(1 for p in hdnia if p.dluga_historia)
         iso = dzien.isoformat()
         minal = dzien < dzis
         if minal:  # miniony dzień: ile serii się utrzymało, a ile padło (⏳ – mecze czekające na wynik)
             ok, zle = bilans_serii(dnia)
-            hok, hzle = H.bilans(hdnia)
+            hok, hzle = S.bilans(hdnia)
             ok, zle = ok + hok, zle + hzle
             czeka = sum(1 for p in dnia if p.czeka and p.ma_serie) + sum(1 for p in hdnia if p.czeka)
             ile = " ".join(x for x in [f"✔{ok} ✘{zle}" if (ok or zle or not czeka) else "",
@@ -977,7 +979,7 @@ def raport_html(pozycje, info, dzis, od, do):
             f'{"dziś" if dzien == dzis else DNI_KROTKO[dzien.weekday()]}</span>'
             f'<span class="dd">{dzien.day}.{dzien.month:02d}</span>'
             f'<span class="ile">{ile}</span></button>')
-        tresc = _kafle_html(dnia, info, skut, hokej, dzien, minal)
+        tresc = _kafle_html(dnia, info, skut, sporty, dzien, minal)
         pr = predykcja(dnia)
         podsum = _podsumowanie_dnia(dnia, pr) if minal and dnia else ""
         bez_pr = '<p class="empty">Brak serii – brak ostatecznej predykcji tego dnia.</p>' if dnia else ""
@@ -993,7 +995,7 @@ def raport_html(pozycje, info, dzis, od, do):
         panele.append(f'<p class="empty">Brak meczów {"włączonych lig" if wiele else "4 lig angielskich"} '
                       f'{od:%d.%m} – {do:%d.%m.%Y}.</p>')
     kalendarz = f'<nav class="kal">{"".join(przyciski)}</nav>' if przyciski else ""
-    if pozycje and not any(p.rezultat is None and not p.czeka for p in pozycje) and not (hokej and any(d >= dzis for d in hokej.dni)):
+    if pozycje and not any(p.rezultat is None and not p.czeka for p in pozycje) and not any(d >= dzis for w in sporty for d in w.dni):
         kalendarz = ('<p class="empty">W terminarzu football-data.co.uk nie ma na razie meczów włączonych lig na '
                      'najbliższe dni (np. przerwa na mecze reprezentacji) – pojawią się, gdy źródło je doda. '
                      'Niżej minione dni.</p>' + kalendarz)
@@ -1257,7 +1259,7 @@ ODSWIEZ_JS = r"""
 def _podtytul(info):
     kraje = _kraje(info)
     if len(kraje) > 1:
-        return (" · ".join(e(k["nazwa"]) for k in kraje) + (" · 🏒 hokej NHL" if info.get("hokej") else "") + f"<br>historia ligowa do {fmt(info['koniec'])} "
+        return (" · ".join(e(k["nazwa"]) for k in kraje) + "".join(f" · {w.sport.ikona} {w.sport.nazwa.lower()} {w.sport.liga}" for w in info.get("sporty") or []) + f"<br>historia ligowa do {fmt(info['koniec'])} "
                 "(zakres danych różny w krajach – na dole) · terminarz na kolejne dni pojawia się kilka dni wcześniej")
     return ("Premier League · Championship · League One · League Two<br>"
             f"historia ligowa od 1888 do {fmt(info['koniec'])} · terminarz na kolejne dni pojawia się kilka dni wcześniej")

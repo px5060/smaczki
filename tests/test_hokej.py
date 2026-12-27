@@ -136,7 +136,7 @@ class TestStrona(unittest.TestCase):
         self.assertEqual(zbierz.call_count, 1)            # udawana data bez --hokej – bez pobierania NHL
         with open(html, encoding="utf-8") as f:
             strona = f.read()
-        self.assertIn('class="kafel hokej" data-k="hokej"', strona)
+        self.assertIn('class="kafel sport hokej" data-k="hokej"', strona)
         self.assertIn('<div class="kraj" data-k="hokej" hidden>', strona)
         self.assertIn("Colorado Avalanche wygrał z San Jose Sharks 7 razy z rzędu w 60 min", strona)
         self.assertIn('data-ul="2026-11-05|Colorado Avalanche|San Jose Sharks"', strona)  # ♡ ulubione także w hokeju
