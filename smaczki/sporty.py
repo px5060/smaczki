@@ -1,0 +1,362 @@
+"""Inne sporty (hokej NHL, koszykówka NBA): wspólny silnik serii par i pasek sportu na stronie.
+
+Serie liczone są tylko z meczów tej pary, w dwóch układach (jak w piłce): mecze u gospodarza z tym rywalem i wszystkie
+mecze pary. Każdy sport opisuje `Sport`: jakie zdania o drużynie i o meczu są liczone, jak sprawdzić typ na wyniku,
+jak opisać serię po polsku. Mecze są pod datą amerykańską (gra się w nocy czasu polskiego), godziny na kartach – polskie.
+"""
+import datetime as dt
+import html
+import math
+from collections import Counter, defaultdict
+from dataclasses import dataclass, field
+from typing import Callable
+
+from . import config as C
+from .rules import mecze, odmiana
+
+e = html.escape
+DNI = ["pn", "wt", "śr", "czw", "pt", "sob", "nd"]
+
+
+@dataclass(frozen=True)
+class Sport:
+    kod: str                    # "hokej" / "kosz" – klucz kafelka (data-k) i klasa CSS
+    ikona: str
+    nazwa: str                  # na pasku, np. "Hokej"
+    liga: str                   # "NHL" / "NBA"
+    zdania_druzyny: dict        # zdanie -> (typ, gdy drużyna gra u siebie, typ na wyjeździe), np. {"W": ("1", "2")}
+    zdania_meczu: dict          # zdanie -> typ, np. {"X60": "X"}
+    trafiony: Callable          # (typ, punkty gospodarza, punkty gościa, koniec) -> bool
+    tekst: Callable             # (zdanie, układ, n, czy drużyna gospodarza|None, h, v, data startu) -> opis serii
+    opis_typu: dict             # typ -> opis z {h}/{v}
+    krotko: dict                # typ -> etykieta przy smaczku
+    min_seria: int
+    min_rzadkosc: float
+    prog_dnia: float            # ★ długa historia
+    maks_faktow: int
+    skutecznosc_od: int
+    uwaga: str                  # dopisek w panelu sportu (zasady liczenia)
+    min_seria_zdania: dict = field(default_factory=dict)  # wyjątki od min_seria, np. {"O": 8}
+    dogrywki: dict = field(default_factory=dict)          # koniec meczu -> dopisek przy wyniku, np. {"OT": " d."}
+
+
+@dataclass
+class Mecz:
+    data: dt.date              # data meczu w USA (dzień meczowy)
+    start: dt.datetime | None  # początek w czasie polskim
+    sezon: int
+    dom: object                # franczyza gospodarza
+    gosc: object
+    h: str                     # nazwy (aktualne nazwy franczyz)
+    v: str
+    wynik: tuple | None = None  # (punkty gospodarza, punkty gościa, koniec: "REG"/"OT"/…) – mecz rozegrany
+
+
+@dataclass
+class Fakt:
+    tekst: str
+    typ: str
+    n: int              # długość serii
+    rzadkosc: float
+    waga: float
+    od: dt.date
+    uklad: str          # "u" – mecze u gospodarza, "h2h" – wszystkie mecze pary
+    rodzina: tuple      # ten sam układ i drużyna – pokazujemy tylko najmocniejszą serię
+
+
+@dataclass
+class Pozycja:
+    mecz: Mecz
+    fakty: list
+    sport: Sport
+    ostatnie: list = field(default_factory=list)  # ostatnie mecze pary (Mecz), od najnowszego
+
+    @property
+    def waga(self):
+        return self.fakty[0].waga if self.fakty else 0
+
+    @property
+    def dluga_historia(self):
+        return self.waga >= self.sport.prog_dnia
+
+    @property
+    def ostateczny(self):
+        """Typ najdłuższej serii; przy równej długości – rzadszej (kursów nie ma)."""
+        return max(self.fakty, key=lambda f: (f.n, f.rzadkosc)) if self.fakty else None
+
+    @property
+    def rezultat(self):
+        return self.mecz.wynik
+
+    @property
+    def czeka(self):
+        return self.mecz.wynik is None and self.mecz.data < dt.date.today()
+
+    def trafiony(self, typ):
+        return self.sport.trafiony(typ, *self.mecz.wynik)
+
+
+def szanse(sport, gry):
+    """Odsetki zdarzeń w sezonach (do rzadkości serii): {sezon: {zdanie|strona: p}}; mało meczów – z poprzednim."""
+    licz = defaultdict(Counter)
+    for m in gry:
+        if m.wynik is None:
+            continue
+        c = licz[m.sezon]
+        c["n"] += 1
+        for z, (td, tg) in sport.zdania_druzyny.items():
+            c[z + "|D"] += sport.trafiony(td, *m.wynik)
+            c[z + "|G"] += sport.trafiony(tg, *m.wynik)
+        for z, t in sport.zdania_meczu.items():
+            c[z] += sport.trafiony(t, *m.wynik)
+    out, poprz = {}, None
+    klucze = [z + s for z in sport.zdania_druzyny for s in ("|D", "|G")] + list(sport.zdania_meczu)
+    for s in sorted(licz):
+        c = licz[s]
+        if c["n"] < 200 and poprz is not None:
+            c = c + licz[poprz]
+        p = {k: min(max(c.get(k, 0) / c["n"], 0.01), 0.99) for k in klucze}
+        for z in sport.zdania_druzyny:  # w układzie h2h drużyna gra raz u siebie, raz na wyjeździe
+            p[z + "|P"] = (p[z + "|D"] + p[z + "|G"]) / 2
+        out[s] = p
+        poprz = s
+    return out
+
+
+class Serie:
+    """Serie par liczone chronologicznie; fakty(m) – smaczki przed meczem m (z historii sprzed niego)."""
+
+    def __init__(self, sport, szanse_sezonow):
+        self.sport = sport
+        self.szanse = szanse_sezonow
+        self.stan = {}                 # klucz serii -> [długość, rzadkość, data startu]
+        self.pary = defaultdict(list)  # para -> mecze (od najstarszego)
+
+    def _p(self, sezon, klucz):
+        if not self.szanse:
+            return 0.5
+        s = sezon if sezon in self.szanse else max([x for x in self.szanse if x <= sezon] or [min(self.szanse)])
+        return self.szanse[s].get(klucz, 0.5)
+
+    def _klucze(self, m):
+        """(klucz stanu, zdanie, układ, czy dotyczy gospodarza|None, klucz szansy)."""
+        para = tuple(sorted((m.dom, m.gosc), key=str))
+        out = []
+        for z in self.sport.zdania_druzyny:
+            out.append((("u", m.dom, m.gosc, z, m.dom), z, "u", True, z + "|D"))
+            out.append((("u", m.dom, m.gosc, z, m.gosc), z, "u", False, z + "|G"))
+            out.append((("h2h", para, z, m.dom), z, "h2h", True, z + "|P"))
+            out.append((("h2h", para, z, m.gosc), z, "h2h", False, z + "|P"))
+        for z in self.sport.zdania_meczu:
+            out.append((("u", m.dom, m.gosc, z), z, "u", None, z))
+            out.append((("h2h", para, z), z, "h2h", None, z))
+        return out
+
+    def _typ(self, z, dom):
+        return self.sport.zdania_meczu[z] if dom is None else self.sport.zdania_druzyny[z][0 if dom else 1]
+
+    def fakty(self, m):
+        sp, out = self.sport, []
+        for klucz, z, uklad, dom, _ in self._klucze(m):
+            st = self.stan.get(klucz)
+            if not st:
+                continue
+            n, rz, od = st
+            if n < sp.min_seria_zdania.get(z, sp.min_seria) or rz < sp.min_rzadkosc:
+                continue
+            lata = min((m.data - od).days / 365.25, C.MAKS_LAT_BONUSU)
+            waga = C.WAGA_RZADKOSCI * rz + C.BONUS_ZA_ROK * lata
+            rodzina = (uklad, "mecz" if dom is None else dom, z if dom is None else "druzyna")
+            out.append(Fakt(sp.tekst(z, uklad, n, dom, m.h, m.v, od), self._typ(z, dom), n, rz, waga, od, uklad,
+                            rodzina))
+        najl = {}
+        for f in out:  # ta sama drużyna w tym samym układzie: tylko najmocniejsza seria (np. 1 zamiast 1X)
+            if f.rodzina not in najl or (f.rzadkosc, f.n) > (najl[f.rodzina].rzadkosc, najl[f.rodzina].n):
+                najl[f.rodzina] = f
+        return sorted(najl.values(), key=lambda f: -f.waga)
+
+    def ostatnie(self, m, ile=10):
+        return self.pary[tuple(sorted((m.dom, m.gosc), key=str))][-ile:][::-1]
+
+    def dodaj(self, m):
+        if m.wynik is None:
+            return
+        for klucz, z, uklad, dom, kp in self._klucze(m):
+            if self.sport.trafiony(self._typ(z, dom), *m.wynik):
+                st = self.stan.get(klucz)
+                lg = -math.log10(self._p(m.sezon, kp))
+                if st:
+                    st[0] += 1
+                    st[1] += lg
+                else:
+                    self.stan[klucz] = [1, lg, m.data]
+            else:
+                self.stan.pop(klucz, None)
+        self.pary[tuple(sorted((m.dom, m.gosc), key=str))].append(m)
+
+
+@dataclass
+class Wynik:
+    """Dane sportu dla strony: pozycje (mecze z okna dni) i skuteczność typu najdłuższej serii na historii."""
+    sport: Sport
+    pozycje: list
+    liczba: int = 0            # rozegranych meczów w danych
+    pierwszy: dt.date | None = None
+    koniec: dt.date | None = None
+    skut: tuple | None = None  # (meczów, trafionych, od sezonu)
+    zrodlo: str = ""           # opis źródła do „Skąd dane” (HTML)
+
+    def dnia(self, dzien):
+        return [p for p in self.pozycje if p.mecz.data == dzien]
+
+    @property
+    def dni(self):
+        return {p.mecz.data for p in self.pozycje}
+
+
+def policz(sport, gry, od, do):
+    """Pozycje meczów od..do (minione – smaczki sprzed meczu i wynik) i skuteczność ostatecznego typu na historii."""
+    s = Serie(sport, szanse(sport, gry))
+    poz, n_skut, ok_skut = [], 0, 0
+    for m in gry:
+        w_oknie = od <= m.data <= do
+        do_skut = m.wynik is not None and m.sezon >= sport.skutecznosc_od and m.data < od
+        if w_oknie or do_skut:
+            f = s.fakty(m)
+            if w_oknie:
+                poz.append(Pozycja(m, f, sport, s.ostatnie(m)))
+            if do_skut and f:
+                t = max(f, key=lambda x: (x.n, x.rzadkosc))
+                n_skut += 1
+                ok_skut += sport.trafiony(t.typ, *m.wynik)
+        s.dodaj(m)
+    rozegrane = [m for m in gry if m.wynik]
+    return Wynik(sport, poz, len(rozegrane), rozegrane[0].data if rozegrane else None,
+                 rozegrane[-1].data if rozegrane else None, (n_skut, ok_skut, sport.skutecznosc_od))
+
+
+# ---------- strona ----------
+
+def _wynik_txt(sport, w):
+    h, a, k = w
+    return f"{h}:{a}" + sport.dogrywki.get(k, "")
+
+
+def _godzina(m):
+    """(godzina polska do wyświetlenia, klucz sortowania): mecz po północy – z dniem tygodnia i kluczem 24:00+."""
+    if not m.start:
+        return "", "99:99"
+    if m.start.date() > m.data:
+        return f"{DNI[m.start.weekday()]} {m.start:%H:%M}", f"{24 + m.start.hour:02d}:{m.start.minute:02d}"
+    return f"{m.start:%H:%M}", f"{m.start:%H:%M}"
+
+
+def _znak(p, typ, tak="✔ utrzymała się", nie="✘ padła"):
+    if not p.rezultat:
+        return ""
+    return f' <span class="wyn ok">{tak}</span>' if p.trafiony(typ) else f' <span class="wyn zle">{nie}</span>'
+
+
+def _ostatnie_html(p):
+    if not p.ostatnie:
+        return ""
+    sp = p.sport
+    wiersze = "".join(
+        f'<tr><td>{o.data:%d.%m.%Y}</td><td>{e(o.h)} – {e(o.v)}</td><td class="c">{_wynik_txt(sp, o.wynik)}</td></tr>'
+        for o in p.ostatnie)
+    dogr = ", ".join(f"{v.strip()} – {opis}" for k, v in sp.dogrywki.items()
+                     for opis in [{"OT": "po dogrywce", "SO": "po karnych"}.get(k, "")] if opis)
+    return (f'<details><summary>Ostatnie mecze tej pary ({len(p.ostatnie)})</summary>'
+            f'<table><thead><tr><th>data</th><th>mecz</th><th class="c">wynik</th></tr></thead>'
+            f'<tbody>{wiersze}</tbody></table><p class="legenda">{e(dogr) + ". " if dogr else ""}'
+            'Tylko sezon zasadniczy.</p></details>')
+
+
+def karta(p):
+    m, sp = p.mecz, p.sport
+    godz, klucz = _godzina(m)
+    gw = '<span class="badge">★ długa historia</span>' if p.dluga_historia else ""
+    serce = '<button type="button" class="ulub" aria-pressed="false" aria-label="Dodaj do ulubionych">♡</button>'
+    mocny = ' class="mocny"'
+    fakty = "".join(f'<li{mocny if f.waga >= sp.prog_dnia else ""}>{e(f.tekst)} '
+                    f'<span class="tag">{e(sp.krotko[f.typ])}</span>{_znak(p, f.typ)}</li>'
+                    for f in p.fakty[:sp.maks_faktow])
+    t = p.ostateczny
+    typ = ""
+    if t:
+        opis = sp.opis_typu[t.typ].format(h=m.h, v=m.v)
+        typ = (f'<div class="typy"><b>Typ meczu (najdłuższa seria – {mecze(t.n)})</b>'
+               f'<div>{e(opis)}{_znak(p, t.typ, "✔ trafiony", "✘ nietrafiony")}</div></div>')
+    rez = f' <span class="rez">{_wynik_txt(sp, p.rezultat)}</span>' if p.rezultat else ""
+    if p.czeka:
+        rez = ' <span class="rez czeka">⏳ czeka na wynik</span>'
+    return (f'<div class="card{" star" if p.dluga_historia else ""}" data-ul="{e(f"{m.data.isoformat()}|{m.h}|{m.v}")}" '
+            f'data-g="{klucz}"><div class="top"><span class="chip">{e(sp.liga)}</span><span>{e(godz)}</span>{gw}{serce}'
+            f'</div><div class="teams">{e(m.h)} – {e(m.v)}{rez}</div>'
+            f'<ul>{fakty}</ul>{typ}{_ostatnie_html(p)}</div>')
+
+
+def bilans(pozycje):
+    """(serie utrzymane, serie przerwane) w rozegranych meczach."""
+    ok = zle = 0
+    for p in pozycje:
+        if p.rezultat:
+            for f in p.fakty[:p.sport.maks_faktow]:
+                w = p.trafiony(f.typ)
+                ok, zle = ok + w, zle + (not w)
+    return ok, zle
+
+
+def kafel(wynik, dzien, minal):
+    """(kafelek, panel) sportu w dniu: pasek na całą szerokość pod kafelkami krajów."""
+    sp = wynik.sport
+    nazwa = f"{sp.ikona} {sp.nazwa} · {sp.liga}"
+    dnia = wynik.dnia(dzien)
+    if not dnia:
+        return (f'<button type="button" class="kafel sport {sp.kod} pusty" data-k="{sp.kod}" disabled>'
+                f'<span class="kn">{e(nazwa)}</span><span class="km">brak meczów tego dnia</span></button>', "")
+    ze = sorted([p for p in dnia if p.fakty], key=lambda p: -p.waga)
+    dlugie = sum(1 for p in ze if p.dluga_historia)
+    wyniki = ""
+    if minal:
+        ok, zle = bilans(ze)
+        czeka = sum(1 for p in ze if p.czeka)
+        wyniki = (f'<span class="ok">✔ {ok}</span> <span class="zle">✘ {zle}</span> serii' if (ok or zle) else "") \
+            + (f" · ⏳ {czeka}" if czeka else "")
+        wyniki = f'<span class="kw">{wyniki}</span>' if wyniki else ""
+    k = (f'<button type="button" class="kafel sport {sp.kod}" data-k="{sp.kod}" aria-expanded="false">'
+         f'<span class="kn">{e(nazwa)}</span><span class="ile">★ {len(ze)}</span>'
+         f'<span class="km">{odmiana(len(ze), "smaczek", "smaczki", "smaczków").split(" ", 1)[1]} · '
+         f'{mecze(len(dnia))}</span>'
+         + (f'<span class="kd">{dlugie} z długą historią</span>' if dlugie else "") + wyniki + "</button>")
+    gdzie = ("Wyniki z nocy po tym dniu; przy smaczkach ✔ seria utrzymała się, ✘ padła." if minal else
+             "Mecze grane w nocy po tym dniu – godziny polskie.")
+    licz = odmiana(len(ze), "mecz ze smaczkiem", "mecze ze smaczkami", "meczów ze smaczkami") \
+        + (f" · ★{dlugie}" if dlugie else "")
+    if minal and ze:
+        ok, zle = bilans(ze)
+        licz += f" · ✔{ok} ✘{zle}"
+    bez = len(dnia) - len(ze)
+    if ze:
+        liga = (f'<details class="liga" open><summary><span>{e(sp.liga)}</span><span class="lic">{e(licz)}</span>'
+                '</summary>' + "".join(karta(p) for p in ze)
+                + (f'<p class="legenda">Bez serii: {mecze(bez)}.</p>' if bez else "") + "</details>")
+    else:
+        liga = (f'<div class="liga pusta"><span>{e(sp.liga)}</span><span class="lic">brak smaczków '
+                f'({mecze(len(dnia))})</span></div>')
+    panel = (f'<div class="kraj" data-k="{sp.kod}" hidden><p class="podsum">{gdzie} {e(sp.uwaga)}</p>' + liga + "</div>")
+    return k, panel
+
+
+def dane_html(wynik):
+    """Pozycja sportu w sekcji „Skąd dane”."""
+    sp = wynik.sport
+    txt = (f"<b>{e(sp.nazwa)} ({e(sp.liga)}):</b> {wynik.zrodlo} – {wynik.liczba:,} meczów sezonu zasadniczego "
+           f"od {wynik.pierwszy:%d.%m.%Y} do {wynik.koniec:%d.%m.%Y}. Mecz jest pod datą amerykańską – w Polsce gra się "
+           "w nocy. Serie jak w piłce: tylko mecze tej pary, wszystkie albo u gospodarza.").replace(",", "\u00a0")
+    n, ok, od = wynik.skut or (0, 0, 0)
+    if n:
+        txt += (f" Typ najdłuższej serii trafiał w {100 * ok / n:.0f}% z {n:,} meczów od sezonu {od}/{(od + 1) % 100:02d} "
+                "– bez kursów nie wiadomo, czy to się opłaca (serię ma zwykle lepsza drużyna, z niskim kursem)."
+                ).replace(",", "\u00a0")
+    return txt

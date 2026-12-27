@@ -18,7 +18,10 @@ strona na GitHub Pages odświeżana przez GitHub Actions (`.github/workflows/sma
   w archiwum (Francja 1937/38, `Kraj.brak`): seria, która go obejmuje – zastrzeżenie zamiast „nigdy”.
 - Hokej (NHL, `smaczki/hokej.py`, na prośbę użytkownika): pasek „🏒 Hokej · NHL” pod kafelkami krajów, dane z oficjalnego
   API NHL (api-web.nhle.com), serie par jak w piłce (wygrana/remis po 60 min, wygrana z dogrywką, bez porażki w 60 min,
-  ±5,5 gola), tylko sezon zasadniczy; progi `HOKEJ_*` w config. NBA – jeszcze nie (brak darmowego bieżącego źródła).
+  ±5,5 gola), tylko sezon zasadniczy; progi `HOKEJ_*` w config.
+- Koszykówka (NBA, `smaczki/kosz.py`, na prośbę użytkownika): pasek „🏀 Koszykówka · NBA” pod hokejem; archiwum
+  FiveThirtyEight do 2014/15 + Basketball-Reference od 2015/16 (strony miesięcy, co 3,5 s – ich limit 20/min);
+  jedna seria: wygrana z dogrywką; progi `KOSZ_*`. Wspólny silnik i wygląd innych sportów: `smaczki/sporty.py`.
 - Strona: kalendarz dni, w dniu kafelki krajów (★ = liczba meczów ze smaczkami), po kliknięciu ligi kraju.
   Minione dni (7): smaczki sprzed meczu + wynik, ✔ seria utrzymała się / ✘ padła.
 - Tylko mecze ligowe. Puchary/baraże/Tarcza Wspólnoty – na razie nie (archiwum tylko do 2019, brak darmowego
