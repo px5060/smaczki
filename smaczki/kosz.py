@@ -173,6 +173,8 @@ def wczytaj_sezon(folder, sezon, teraz, pobierz=_pobierz):
             trzeba = True
         elif gotowy:
             trzeba = False
+        elif any(x["data"] < dzis.isoformat() and not x["dom_pkt"] for x in w):
+            trzeba = wiek > C.KOSZ_ODSWIEZ_WYNIKI_MIN * 60  # rozegrane mecze bez wyniku – sprawdzamy częściej
         elif od <= dzis + dt.timedelta(days=7) and do >= dzis - dt.timedelta(days=3):
             trzeba = wiek > C.KOSZ_ODSWIEZ_MIN * 60
         else:
@@ -232,6 +234,7 @@ SPORT = sporty.Sport(
     min_seria=C.KOSZ_MIN_SERIA, min_rzadkosc=C.KOSZ_MIN_RZADKOSC, prog_dnia=C.KOSZ_PROG_DNIA,
     maks_faktow=C.KOSZ_MAKS_FAKTOW, skutecznosc_od=C.KOSZ_SKUTECZNOSC_OD,
     dogrywki={"OT": " d."},
+    opoznienie="Basketball-Reference dopisuje wyniki kilka godzin po meczach, rano czasu amerykańskiego",
     uwaga="Tylko sezon zasadniczy (bez play-in i play-offów); wygrana liczy się z dogrywką.")
 
 ZRODLO = ("archiwum FiveThirtyEight do 2014/15 (github.com/fivethirtyeight/data) i Basketball-Reference od 2015/16 "

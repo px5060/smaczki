@@ -122,6 +122,7 @@ KOSZ_BR_URL = "https://www.basketball-reference.com/leagues/NBA_{rok}_games{mies
 KOSZ_BR_OD = 2015              # od sezonu 2015/16 terminarz i wyniki z Basketball-Reference (wcześniej archiwum)
 KOSZ_PRZERWA_S = 3.5           # przerwa między zapytaniami do Basketball-Reference (ich limit: 20 na minutę)
 KOSZ_ODSWIEZ_MIN = 45          # bieżący miesiąc pobierany ponownie najwcześniej po tylu minutach
+KOSZ_ODSWIEZ_WYNIKI_MIN = 5    # … a gdy w nim są rozegrane mecze jeszcze bez wyniku – po tylu
 KOSZ_MIN_SERIA = 4             # jak w piłce: seria od 4 meczów …
 KOSZ_MIN_RZADKOSC = 1.3        # … rzadsza niż ok. 1 na 20 (wygrana gospodarza ok. 58%, więc u siebie zwykle od 6)
 KOSZ_PROG_DNIA = 25            # ★ długa historia (waga jak w piłce)

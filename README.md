@@ -161,6 +161,12 @@ Hornets). Progi `KOSZ_*` w `smaczki/config.py`, `--bez-kosza` – strona bez pas
 (18 MB) i sezony od 2015/16 z Basketball-Reference (ok. 100 stron, ok. 6 min), potem 1–3 strony na odświeżenie.
 Na historii od 1990/91 typ najdłuższej serii trafiał w ok. 67% meczów – to prawie zawsze faworyt z niskim kursem.
 
+**Jak sprawdziły się smaczki** (hokej i NBA): w minionym dniu na górze jest linia dla każdego sportu („🏒 NHL: serie
+✔ utrzymało się 3 · ✘ padło 1 · typy meczów: trafione 2 z 3”), a po kliknięciu paska listy **✔ Przetrwały** (seria trwa,
+z nową długością) i **✘ Padły** – każdy smaczek z wynikiem meczu; karty meczów są zwinięte pod listami. Mecze bez wyniku:
+⏳ (API NHL ma wynik zaraz po meczu, Basketball-Reference – kilka godzin później, rano czasu amerykańskiego; bieżący miesiąc
+NBA z takimi meczami jest pobierany ponownie już po 5 min, `KOSZ_ODSWIEZ_WYNIKI_MIN`).
+
 ### Podgląd wyników
 
 Na stronie każdy mecz ma przycisk **„Pokaż wyniki”**: wszystkie mecze ligowe u gospodarza z tym rywalem (od najnowszego,
@@ -180,9 +186,12 @@ i publikuje stronę na GitHub Pages. Gdy publikacja padnie na chwilowym błędzi
 **Nowy terminarz** (football-data.co.uk dodaje go w ciągu dnia, zwykle we wtorek i w piątek ok. 12–16 w Polsce) łapie
 osobny workflow **„Czekanie na terminarz”** (`.github/workflows/terminarz.yml`, skrypt `.github/terminarz.sh`): rusza rano,
 co 30 minut sprawdza datę pliku `fixtures.csv` i gdy jest nowsza niż ostatnia aktualizacja strony, od razu uruchamia
-„Smaczki dnia” – strona ma nowe mecze najwyżej ok. pół godziny po ich pojawieniu się. Czeka najwyżej do 18:00 UTC; przed limitem 6 h
-zadania GitHuba przekazuje czekanie następnemu uruchomieniu. Gdy jego poranny harmonogram zostanie pominięty, uruchamia go
-też „Smaczki dnia” (zaplanowane uruchomienie między 8 a 17 UTC). Na publicznym repo minuty Actions są bezpłatne.
+„Smaczki dnia” – strona ma nowe mecze najwyżej ok. pół godziny po ich pojawieniu się. Tak samo czeka na **wyniki nocnych
+meczów NHL i NBA**: strona zapisuje obok siebie `stan.json` z meczami ze smaczkami, które czekają na wynik, a
+`.github/wyniki.py` sprawdza co 30 minut, czy API NHL albo Basketball-Reference już go ma – wtedy też uruchamia „Smaczki
+dnia”, więc rano widać, które serie przetrwały. Czeka najwyżej do 18:00 UTC; przed limitem 6 h
+zadania GitHuba przekazuje czekanie następnemu uruchomieniu. Gdy jego poranny harmonogram (od 5:41 UTC) zostanie pominięty,
+uruchamia go też „Smaczki dnia” (zaplanowane uruchomienie między 5 a 17 UTC). Na publicznym repo minuty Actions są bezpłatne.
 Powiadomienie na telefon przychodzi najwyżej raz dziennie i nie wcześniej niż o 7:00 (`NTFY_OD_GODZINY`).
 
 1. Załóż na GitHubie **publiczne** repozytorium (np. `smaczki`) i wrzuć do niego te pliki (kod nie zawiera kluczy ani danych).

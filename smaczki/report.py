@@ -456,6 +456,9 @@ div.kraj[hidden]{display:none}
 .rez.czeka{font-size:.72rem;font-weight:600;color:var(--muted)}
 .kafel .kw{font-size:.72rem;color:var(--muted)}
 .podsum.minal{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:.5rem .7rem}
+.spr-n{font-weight:700;font-size:.9rem;margin:.55rem 0 .15rem}
+ul.spr{margin:0 0 .3rem;padding-left:1.1rem;font-size:.85rem}
+ul.spr li{margin:.2rem 0}
 .uw{color:var(--accent)}
 section.dzien[hidden]{display:none}
 .predykcja{border:2px solid var(--accent);border-radius:14px;padding:.8rem .9rem;margin:1.6rem 0 .6rem;
@@ -929,8 +932,12 @@ def _kafle_html(dnia, info, skut, sporty=(), dzien=None, minal=False):
     return f'<div class="kafle">{"".join(kafle)}</div>' + "".join(kraje)
 
 
-def _podsumowanie_dnia(dnia, pr):
-    """Miniony dzień: ile serii się utrzymało / padło, ile ostatecznych typów weszło, czy weszła predykcja dnia."""
+def _podsumowanie_dnia(dnia, pr, sporty_linie=()):
+    """Miniony dzień: ile serii się utrzymało / padło, ile ostatecznych typów weszło, czy weszła predykcja dnia;
+    sporty_linie – to samo dla hokeja i NBA (sporty.linia_dnia), każdy sport w osobnej linii."""
+    if not dnia:
+        return ('<p class="podsum minal">Jak sprawdziły się smaczki:<br>' + "<br>".join(sporty_linie)
+                + '<br>Które serie przetrwały, a które padły – po kliknięciu paska sportu.</p>')
     ok, zle = bilans_serii(dnia)
     ost = [wszedl(p, p.ostateczny.typ) for p in dnia if p.ostateczny is not None]
     ost = [w for w in ost if w is not None]
@@ -946,8 +953,11 @@ def _podsumowanie_dnia(dnia, pr):
         if w is not None:
             czesci.append("predykcja dnia: " + ('<span class="ok">✔ trafiona</span>' if w
                                                  else '<span class="zle">✘ nietrafiona</span>'))
-    return ('<p class="podsum minal">' + ("Rozegrane – " if (ok or zle) else "") + " · ".join(czesci) +
-            '. Smaczki i typy tak, jak wyglądały rano w dniu meczu.</p>')
+    pilka = ("Rozegrane – " if (ok or zle) else "") + " · ".join(czesci)
+    if sporty_linie:
+        pilka = "⚽ Piłka: " + pilka + "<br>" + "<br>".join(sporty_linie) + "<br>Szczegóły po kliknięciu kafelka"
+    return '<p class="podsum minal">' + pilka + '. Smaczki i typy tak, jak wyglądały rano w dniu meczu.</p>'
+
 
 
 def raport_html(pozycje, info, dzis, od, do):
@@ -981,7 +991,8 @@ def raport_html(pozycje, info, dzis, od, do):
             f'<span class="ile">{ile}</span></button>')
         tresc = _kafle_html(dnia, info, skut, sporty, dzien, minal)
         pr = predykcja(dnia)
-        podsum = _podsumowanie_dnia(dnia, pr) if minal and dnia else ""
+        linie = [x for x in (S.linia_dnia(w, dzien) for w in sporty) if x] if minal else []
+        podsum = _podsumowanie_dnia(dnia, pr, linie) if minal and (dnia or linie) else ""
         bez_pr = '<p class="empty">Brak serii – brak ostatecznej predykcji tego dnia.</p>' if dnia else ""
         panele.append(f'<section class="dzien" data-d="{iso}"><h2>{e(naglowek_dnia(dzien, dzis))}</h2>'
                       + podsum + tresc
