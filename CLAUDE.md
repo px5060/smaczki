@@ -28,6 +28,9 @@ strona na GitHub Pages odświeżana przez GitHub Actions (`.github/workflows/sma
   tylko w dniach z meczami tego sportu. MLB – oficjalne API statsapi.mlb.com (od 1901); NFL – FiveThirtyEight
   nfl-elo-game (1920–1998) + nflverse (od 1999, z kursami na zwycięzcę; Pro-Football-Reference blokuje automaty).
   Jedna seria: wygrana; progi `MLB_*`, `NFL_*`.
+- 📊 Tabela i statystyki (na prośbę użytkownika, `smaczki/tabele.py`): w karcie meczu porównanie drużyn (miejsce, punkty,
+  bilans, bramki, u siebie / na wyjeździe, forma 5 meczów) + cała tabela; pod ligą „📊 Tabela ligi”. Z naszych danych,
+  bez kursów (użytkownik sprawdza je u bukmachera; ewentualnie później). Osobno od smaczków – nie wpływa na serie i typy.
 - Strona: kalendarz dni, w dniu kafelki krajów (★ = liczba meczów ze smaczkami), po kliknięciu ligi kraju.
   Minione dni (7): smaczki sprzed meczu + wynik, ✔ seria utrzymała się / ✘ padła.
 - Tylko mecze ligowe. Puchary/baraże/Tarcza Wspólnoty – na razie nie (archiwum tylko do 2019, brak darmowego

@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from typing import Callable
 
 from . import config as C
+from . import tabele
 from .rules import mecze, odmiana
 
 e = html.escape
@@ -40,6 +41,8 @@ class Sport:
     dogrywki: dict = field(default_factory=dict)          # koniec meczu -> dopisek przy wyniku, np. {"OT": " d."}
     opoznienie: str = ""        # kiedy źródło dopisuje wyniki (przy meczach czekających na wynik)
     sezon_w_roku: bool = False  # sezon w jednym roku kalendarzowym (MLB), a nie przez dwa (2024/25)
+    rodzaj_tabeli: str = "proc"  # tabela ligi (tabele.py): "nhl" – punkty 2/1/0, "proc" – odsetek wygranych
+    gole: str = "Punkty"        # jak nazywać zdobyte/stracone w tabeli (Gole, Punkty, Runy)
 
 
 @dataclass
@@ -210,6 +213,7 @@ class Wynik:
     skut: tuple | None = None  # (meczów, trafionych, od sezonu)
     zwrot: tuple | None = None  # (meczów z kursem, zysk w stawkach, od sezonu) – gra za 1 na typ najdłuższej serii
     zrodlo: str = ""           # opis źródła do „Skąd dane” (HTML)
+    tabela: dict | None = None  # tabela bieżącego sezonu (tabele.py) – panel „📊 Tabela i statystyki”
 
     def dnia(self, dzien):
         return [p for p in self.pozycje if p.mecz.data == dzien]
@@ -244,7 +248,7 @@ def policz(sport, gry, od, do):
     rozegrane = [m for m in gry if m.wynik]
     return Wynik(sport, poz, len(rozegrane), rozegrane[0].data if rozegrane else None,
                  rozegrane[-1].data if rozegrane else None, (n_skut, ok_skut, sport.skutecznosc_od),
-                 zwrot=(n_kurs, zysk, od_kurs) if n_kurs else None)
+                 zwrot=(n_kurs, zysk, od_kurs) if n_kurs else None, tabela=tabele.sport(sport, gry, _sezon))
 
 
 # ---------- strona ----------
@@ -311,7 +315,7 @@ def karta(p):
     return (f'<div class="card{" star" if p.dluga_historia else ""}" data-ul="{e(f"{m.data.isoformat()}|{m.h}|{m.v}")}" '
             f'data-g="{klucz}"><div class="top"><span class="chip">{e(sp.liga)}</span><span>{e(godz)}</span>{gw}{serce}'
             f'</div><div class="teams">{e(m.h)} – {e(m.v)}{rez}</div>'
-            f'<ul>{fakty}</ul>{typ}{_ostatnie_html(p)}</div>')
+            f'<ul>{fakty}</ul>{typ}{_ostatnie_html(p)}{tabele.html(sp.kod)}</div>')
 
 
 def bilans(pozycje):
@@ -419,8 +423,9 @@ def kafel(wynik, dzien, minal):
     else:
         liga = (f'<div class="liga pusta"><span>{e(sp.liga)}</span><span class="lic">brak smaczków '
                 f'({mecze(len(dnia))})</span></div>')
+    tab = tabele.html(sp.kod, "📊 Tabela ligi") if wynik.tabela else ""
     panel = (f'<div class="kraj" data-k="{sp.kod}" hidden><p class="podsum">{gdzie} {e(sp.uwaga)}</p>' + sprawdz + liga
-             + "</div>")
+             + tab + "</div>")
     return k, panel
 
 

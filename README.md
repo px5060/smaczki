@@ -188,6 +188,18 @@ meczu „kurs 1.46”, a w „Skąd dane” zwrot z gry za 1 na typ najdłuższe
 najdłuższej serii trafiał w MLB w ok. 55% meczów, w NFL w ok. 58%; gra po kursach w NFL od 2006 dała zwrot ok. −3%.
 Pro-Football-Reference (pełna historia NFL) blokuje automaty, dlatego NFL do 1998 jest z archiwum FiveThirtyEight.
 
+### 📊 Tabela i statystyki (w karcie meczu)
+
+W każdej karcie meczu (piłka i inne sporty) jest rozwijane **📊 Tabela i statystyki**: porównanie obu drużyn – miejsce,
+punkty (w NBA/MLB/NFL odsetek wygranych), mecze, bilans W-R-P, bramki / punkty / runy, bilans u siebie i na wyjeździe,
+forma (5 ostatnich meczów) – i pod spodem cała tabela ligi z wyróżnionymi drużynami. Pod kartami ligi (i w panelu sportu)
+jest też samo **📊 Tabela ligi**. Liczone z naszych danych (`smaczki/tabele.py`) – bez kursów i bez dodatkowego API:
+bieżący sezon po wszystkich meczach w danych („po meczach do …”). Piłka: 3/1/0 pkt, kolejność punkty → różnica bramek →
+bramki (bez punktów odjętych karnie i bez zasad bezpośrednich meczów); NHL: 2 pkt za wygraną (też po dogrywce i karnych),
+1 za porażkę po dogrywce/karnych; NBA/MLB/NFL: cała liga razem według odsetka wygranych (bez konferencji i dywizji).
+Panel jest osobno od smaczków – nie wpływa na serie ani typy meczów. Treść rysuje skrypt strony przy pierwszym otwarciu
+(dane: stała `TABELE`, ok. 20 kB).
+
 ### Podgląd wyników
 
 Na stronie każdy mecz ma przycisk **„Pokaż wyniki”**: wszystkie mecze ligowe u gospodarza z tym rywalem (od najnowszego,

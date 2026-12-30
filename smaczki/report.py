@@ -7,6 +7,7 @@ import pandas as pd
 
 from . import config as C
 from . import sporty as S
+from . import tabele as TB
 from .rules import (TypWspolny, fmt, klucz_wyboru, kurs_typu, mecze, odmiana, przebieg_serii, rynek_typu,
                     serie_wczesniejsze, trafiony, typ_ostateczny, typy_wspolne)
 
@@ -518,6 +519,18 @@ sup{color:var(--muted)}
 .dane{font-size:.85rem}
 .dane li{margin:.35rem 0}
 footer{margin-top:2rem;font-size:.8rem;color:var(--muted)}
+details.tab .tabn{font-size:.78rem;color:var(--muted);margin:.1rem 0 .35rem}
+table.por{table-layout:fixed}
+table.por th{color:var(--muted);font-weight:500}
+table.por thead th{color:var(--ink);font-weight:650;text-align:center}
+table.por td{text-align:center}
+table.por th:first-child{width:27%}
+table.por td{white-space:nowrap}
+.f{display:inline-block;min-width:1rem;margin:0 1px;border-radius:3px;font-size:.68rem;font-weight:700;color:#fff;
+text-align:center;line-height:1.35}
+.f.W{background:#2e9d5a}
+.f.R{background:#9a9a9a}
+.f.P{background:#c0392b}
 """
 
 e = html.escape
@@ -738,6 +751,10 @@ def _fakt_html(p, f):
             f'<span class="pokaz">mecze serii</span></summary><div class="wfakt">{tabela}</div></details></li>')
 
 
+# (kraj, nazwa ligi) -> kod ligi (klucz tabeli w panelu „📊 Tabela i statystyki”)
+KOD_LIGI = {(kraj, n[0]): kod for kraj, k in C.KRAJE.items() for kod, n in k.ligi.items()}
+
+
 def _karta(p, skut=None):
     gw = '<span class="badge">★ długa historia</span>' if p.dluga_historia else ""
     godz = f"{p.data:%H:%M}" if p.data and (p.data.hour, p.data.minute) != (0, 0) else ""
@@ -763,7 +780,8 @@ def _karta(p, skut=None):
             + (f' <span class="rez">{p.rezultat[0]}:{p.rezultat[1]}</span>{werdykt(p)}' if p.rezultat else "")
             + (' <span class="rez czeka">⏳ czeka na wynik</span>' if p.czeka else "") + '</div>'
             f'<div class="last">{e(_ostatni_txt(p))}</div>'
-            + (f"<ul>{fakty}</ul>" if fakty else "") + fakty_html_typy + _wyniki_html(p) + "</div>")
+            + (f"<ul>{fakty}</ul>" if fakty else "") + fakty_html_typy + _wyniki_html(p)
+            + (TB.html(KOD_LIGI[(p.kraj, p.liga)]) if (p.kraj, p.liga) in KOD_LIGI else "") + "</div>")
 
 
 def _tys(n):
@@ -897,7 +915,12 @@ def _liga_html(nazwa, mecze_ligi, skut, otwarta=False):
         licznik += f" · ✔{ok} ✘{zle}"
     return (f'<details class="liga"{" open" if otwarta else ""}><summary><span>{e(nazwa)}</span>'
             f'<span class="lic">{e(licznik)}</span>'
-            f'</summary>{"".join(_karta(p, skut) for p in ze)}</details>')
+            f'</summary>{"".join(_karta(p, skut) for p in ze)}{_tabela_ligi(ze[0])}</details>')
+
+
+def _tabela_ligi(p):
+    kod = KOD_LIGI.get((p.kraj, p.liga))
+    return TB.html(kod, "📊 Tabela ligi") if kod else ""
 
 
 def _kafel_wyniki(mecze_kraju):
@@ -986,6 +1009,7 @@ def raport_html(pozycje, info, dzis, od, do):
     skut = info.get("skutecznosc")
     sporty = info.get("sporty") or []
     wiele = len(_kraje(info)) > 1
+    tabele = dict(info.get("tabele") or {}, **{w.sport.kod: w.tabela for w in sporty if w.tabela})
     dni = sorted({p.dzien for p in pozycje if p.dzien}.union(*(w.dni for w in sporty)))
     przyciski, panele = [], []
     for dzien in dni:
@@ -1056,6 +1080,8 @@ Wygenerowano {teraz}.</footer>
 </main>
 <script>{ODSWIEZ_JS}</script>
 <script>{ULUBIONE_JS}</script>
+<script>var TABELE = {TB.js(tabele)};</script>
+<script>{TABELE_JS}</script>
 <script>
 (function () {{
   var przyciski = document.querySelectorAll(".kal button");
@@ -1125,6 +1151,79 @@ Wygenerowano {teraz}.</footer>
 </body></html>
 """
 
+
+# Panel „📊 Tabela i statystyki” w karcie meczu (tabele.py): treść z TABELE dopisywana przy pierwszym otwarciu –
+# porównanie obu drużyn (miejsce, punkty, bilans, bramki, u siebie / na wyjeździe, forma) i cała tabela ligi.
+TABELE_JS = r"""
+(function () {
+  if (typeof TABELE === "undefined") return;
+  document.querySelectorAll("details.tab").forEach(function (d) { if (!TABELE[d.getAttribute("data-t")]) d.remove(); });
+  var ZN = {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"};
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return ZN[c]; }); }
+  var FORMA = " Forma – 5 ostatnich meczów, najnowszy z prawej.";
+  var LEG = {
+    pilka: "W-R-P – wygrane, remisy, porażki. Kolejność: punkty, różnica bramek, bramki (bez punktów odjętych karnie)." + FORMA,
+    nhl: "W – wygrane (także po dogrywce i karnych, 2 pkt), P – porażki w 60 min, PD – porażki po dogrywce lub karnych " +
+         "(1 pkt; w formie „D”). Cała liga razem, bez podziału na konferencje." + FORMA,
+    proc: "W-P – wygrane, porażki (R – remisy, jeśli były); % – odsetek wygranych (według niego kolejność), ± – różnica " +
+          "zdobytych i straconych. Cała liga razem, bez podziału na konferencje i dywizje." + FORMA
+  };
+  function panel(d) {
+    var t = TABELE[d.getAttribute("data-t")], k = d.closest(".card");  // bez karty: tabela pod ligą
+    var ul = ((k && k.getAttribute("data-ul")) || "").split("|"), h = ul[1], v = ul[2];
+    var rem = t.r !== "proc" || t.w.some(function (w) { return w[2] > 0; });
+    var poz = {};
+    t.w.forEach(function (w, i) { poz[w[0]] = i; });
+    function m(w) { return w[1] + w[2] + w[3]; }
+    function pkt(w) { return t.r === "pilka" ? 3 * w[1] + w[2] : 2 * w[1] + w[2]; }
+    function proc(w) { var n = m(w); return n ? ((w[1] + w[2] / 2) / n).toFixed(3).replace(/^0/, "") : "–"; }
+    function wart(w) { return t.r === "proc" ? proc(w) : pkt(w); }
+    function kol(W, R, P) { return t.r === "pilka" ? [W, R, P] : rem ? [W, P, R] : [W, P]; }
+    var nag = t.r === "pilka" ? "W-R-P" : t.r === "nhl" ? "W-P-PD" : rem ? "W-P-R" : "W-P";
+    function forma(f) {
+      return f.split("").map(function (l) {
+        return '<span class="f ' + l + '">' + (t.r === "nhl" && l === "R" ? "D" : l) + "</span>";
+      }).join("");
+    }
+    function dwie(f) {
+      return [h, v].map(function (n) { return "<td>" + (n in poz ? f(t.w[poz[n]], poz[n]) : "–") + "</td>"; }).join("");
+    }
+    var wiersze = [
+      ["Miejsce", function (w, i) { return (i + 1) + ". z " + t.w.length; }],
+      [t.r === "proc" ? "% wygranych" : "Punkty", wart],
+      ["Mecze", m],
+      [nag, function (w) { return kol(w[1], w[2], w[3]).join("-"); }],
+      [t.g, function (w) { return w[4] + ":" + w[5]; }],
+      ["U siebie", function (w) { return kol(w[6], w[7], w[8]).join("-"); }],
+      ["Wyjazdy", function (w) { return kol(w[9], w[10], w[11]).join("-"); }],
+      ["Forma", function (w) { return forma(w[12]); }]
+    ];
+    var s = '<div class="tabn">' + esc(t.n) + " " + esc(t.s) + (t.po ? " · po meczach do " + esc(t.po) : "") + "</div>";
+    if (h) s += '<table class="por"><thead><tr><th></th><th>' + esc(h) + "</th><th>" + esc(v) + "</th></tr></thead><tbody>" +
+      wiersze.map(function (r) { return "<tr><th>" + esc(r[0]) + "</th>" + dwie(r[1]) + "</tr>"; }).join("") +
+      "</tbody></table>";
+    var gl = (t.r === "pilka" ? ["W", "R", "P"] : t.r === "nhl" ? ["W", "P", "PD"] : rem ? ["W", "P", "R"] : ["W", "P"])
+      .concat([t.r === "proc" ? "±" : t.g, t.r === "proc" ? "%" : "Pkt"]);
+    s += (h ? '<details class="cala"><summary>Cała tabela (' + t.w.length + ")</summary>" : "") + "<table><thead><tr><th>#</th>" +
+      '<th>Drużyna</th><th class="c">M</th>' + gl.map(function (x) { return '<th class="c">' + esc(x) + "</th>"; }).join("") +
+      "</tr></thead><tbody>" + t.w.map(function (w, i) {
+        var r = w[4] - w[5];
+        var gole = t.r === "proc" ? (r > 0 ? "+" : "") + r : w[4] + ":" + w[5];
+        return "<tr" + (w[0] === h || w[0] === v ? ' class="g"' : "") + "><td>" + (i + 1) + "</td><td>" + esc(w[0]) +
+          "</td>" + [m(w)].concat(kol(w[1], w[2], w[3]), [gole, wart(w)]).map(function (x) {
+            return '<td class="c">' + x + "</td>";
+          }).join("") + "</tr>";
+      }).join("") + "</tbody></table>" + (h ? "</details>" : "");
+    d.querySelector(".tabw").innerHTML = s + '<p class="legenda">' + LEG[t.r] + "</p>";
+    d.setAttribute("data-ok", "1");
+  }
+  // toggle nie bubbluje – nasłuch w fazie przechwytywania obejmuje też kopie kart w „♥ Ulubione”
+  document.addEventListener("toggle", function (ev) {
+    var d = ev.target;
+    if (d.matches && d.matches("details.tab") && d.open && !d.getAttribute("data-ok")) panel(d);
+  }, true);
+})();
+"""
 
 # Ulubione: ♡ przy meczu dodaje go do listy (localStorage „smaczki_ulubione”, tylko w tym telefonie), kafelek
 # „♥ Ulubione” w dniu pokazuje kopie oznaczonych kart (według godziny); ♥ w karcie – usunięcie. Wpisy sprzed 30 dni

@@ -170,6 +170,7 @@ SPORT = sporty.Sport(
     maks_faktow=C.HOKEJ_MAKS_FAKTOW, skutecznosc_od=C.HOKEJ_SKUTECZNOSC_OD,
     min_seria_zdania={"O": C.HOKEJ_MIN_SERIA_GOLI, "U": C.HOKEJ_MIN_SERIA_GOLI},
     dogrywki={"OT": " d.", "SO": " k."},
+    rodzaj_tabeli="nhl", gole="Gole",
     opoznienie="API NHL podaje wynik zaraz po meczu, strona dociąga go przy najbliższym odświeżeniu",
     uwaga="Tylko sezon zasadniczy; „w 60 min” = w regulaminowym czasie (dogrywka i karne to remis po 60 min).")
 

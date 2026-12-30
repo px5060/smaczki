@@ -17,6 +17,7 @@ from . import hokej as H
 from . import kosz as K
 from . import mlb as B
 from . import nfl as N
+from . import tabele
 from . import sporty as S
 from . import kopia, skutecznosc
 from .data_loader import (BladDanych, Mecz, pobierz_archiwum, wczytaj_archiwum, wlaczone_ligi,
@@ -257,6 +258,7 @@ def cmd_terminarz(a, dzienny):
         sys.exit(f"Brak meczów do rozegrania w okresie {od} – {do}.")
     _ostrzez_nazwy(lista)
     info = _info(lista, wlasne)
+    info["tabele"] = tabele.pilka(lista) if a.html else {}  # panel „📊 Tabela i statystyki”
     # inne sporty (hokej NHL, koszykówka NBA, baseball MLB, futbol amerykański NFL) – paski na stronie; nie przy
     # udawanej dacie (--dzis, chyba że --hokej/--kosz/--mlb/--nfl w testach), samym archiwum ani z --bez-…
     if dzienny and a.html and a.zrodlo != "brak":

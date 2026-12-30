@@ -128,7 +128,7 @@ SPORT = sporty.Sport(
     maks_faktow=C.MLB_MAKS_FAKTOW, skutecznosc_od=C.MLB_SKUTECZNOSC_OD,
     uwaga="Tylko sezon zasadniczy (bez play-offów); drużyny grają serie 2–4 meczów z rzędu z tym samym rywalem.",
     opoznienie="API MLB podaje wynik zaraz po meczu, strona dociąga go przy najbliższym odświeżeniu",
-    sezon_w_roku=True)
+    sezon_w_roku=True, gole="Runy")
 
 ZRODLO = ("oficjalne API MLB (statsapi.mlb.com; sezony zasadnicze od 1901, franczyzy po przeprowadzkach liczone razem, "
           "np. Montreal Expos → Washington Nationals)")
