@@ -323,7 +323,8 @@ class TestCLI(Tmp):
             strona = f.read()
         self.assertIn('<button type="button" data-d="2026-11-04" class="minal">', strona)
         self.assertIn('<section class="dzien" data-d="2026-11-04">', strona)
-        self.assertIn('Luton Town – Sheffield United <span class="rez">0:1</span>', strona)
+        self.assertIn('Luton Town – Sheffield United <span class="rez">0:1</span> <span class="wyn zle">✘ padło</span>',
+                      strona)  # wynik i od razu werdykt typu meczu
         self.assertIn("Luton Town wygrał u siebie z Sheffield United 8 razy z rzędu", strona)  # smaczek sprzed meczu
         self.assertIn('<span class="wyn zle">✘ padła</span>', strona)
         self.assertIn('<span class="wyn zle">✘ nietrafiony</span>', strona)

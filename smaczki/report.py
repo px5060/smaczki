@@ -700,6 +700,14 @@ def _znak_typu(p, typ):
     return ' <span class="wyn ok">✔ trafiony</span>' if w else ' <span class="wyn zle">✘ nietrafiony</span>'
 
 
+def werdykt(p):
+    """Przy wyniku meczu: czy typ meczu (najdłuższa seria) siadł – „✔ siadło” / „✘ padło”; brak wyniku – ""."""
+    w = wszedl(p, p.ostateczny.typ) if p.ostateczny is not None else None
+    if w is None:
+        return ""
+    return ' <span class="wyn ok">✔ siadło</span>' if w else ' <span class="wyn zle">✘ padło</span>'
+
+
 def bilans_serii(pozycje):
     """(serie, które się utrzymały, serie, które padły) w rozegranych meczach."""
     ok = zle = 0
@@ -750,7 +758,7 @@ def _karta(p, skut=None):
     return (f'<div class="{klasa}"{ul}>'
             f'<div class="top"><span class="chip">{e(p.liga)}</span><span>{godz}</span>{gw}{serce}</div>'
             f'<div class="teams">{e(p.h)} – {e(p.v)}'
-            + (f' <span class="rez">{p.rezultat[0]}:{p.rezultat[1]}</span>' if p.rezultat else "")
+            + (f' <span class="rez">{p.rezultat[0]}:{p.rezultat[1]}</span>{werdykt(p)}' if p.rezultat else "")
             + (' <span class="rez czeka">⏳ czeka na wynik</span>' if p.czeka else "") + '</div>'
             f'<div class="last">{e(_ostatni_txt(p))}</div>'
             + (f"<ul>{fakty}</ul>" if fakty else "") + fakty_html_typy + _wyniki_html(p) + "</div>")
@@ -1037,7 +1045,8 @@ def raport_html(pozycje, info, dzis, od, do):
 {"".join(panele)}
 <footer>{e(_podsumowanie([p for p in pozycje if p.rezultat is None]))}<br>
 Minione dni: mecze, których wyniki są już w football-data.co.uk (dopisuje je z opóźnieniem kilku dni) –
-przy smaczkach ✔ seria utrzymała się, ✘ seria padła.<br>★ = smaczek z długą historią (waga ≥ {C.PROG_DNIA}).
+przy smaczkach ✔ seria utrzymała się, ✘ seria padła; przy wyniku meczu ✔ siadło / ✘ padło – typ meczu
+(z najdłuższej serii) trafiony albo nie.<br>★ = smaczek z długą historią (waga ≥ {C.PROG_DNIA}).
 Tylko mecze ligowe; „u drużyny X” = mecze, w których X był gospodarzem.
 W tabelach 1X2: 1 = wygrana gospodarza, X = remis, 2 = wygrana gości (wyróżniona).
 {_dane_html(info)}

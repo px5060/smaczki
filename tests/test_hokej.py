@@ -142,7 +142,7 @@ class TestStrona(unittest.TestCase):
         self.assertIn('<div class="kraj" data-k="hokej" hidden>', strona)
         self.assertIn("Colorado Avalanche wygrał z San Jose Sharks 7 razy z rzędu w 60 min", strona)
         self.assertIn('data-ul="2026-11-05|Colorado Avalanche|San Jose Sharks"', strona)  # ♡ ulubione także w hokeju
-        self.assertIn('<span class="rez">5:2</span>', strona)                     # miniony dzień: wynik i ✔
+        self.assertIn('<span class="rez">5:2</span> <span class="wyn ok">✔ siadło</span>', strona)  # wynik i werdykt
         self.assertIn("✔ utrzymała się", strona)
         self.assertIn("brak smaczków (1 mecz)", strona)                              # 6.11: mecz NHL bez serii
         self.assertIn("Hokej (NHL):", strona)                                        # pozycja w „Skąd dane”
