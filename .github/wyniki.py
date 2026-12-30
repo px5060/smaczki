@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
-"""Czy źródła mają już wyniki meczów NHL/NBA, na które czeka strona? (workflow „Czekanie na terminarz”)
+"""Czy źródła mają już wyniki meczów NHL/NBA/MLB/NFL, na które czeka strona? (workflow „Czekanie na terminarz”)
 
 Strona zapisuje obok siebie stan.json z meczami ze smaczkami z minionych dni, które czekały na wynik. Ten skrypt
-sprawdza w źródłach (API NHL, Basketball-Reference), czy któryś z nich ma już wynik.
+sprawdza w źródłach (API NHL, Basketball-Reference, API MLB, nflverse), czy któryś z nich ma już wynik.
 Kod wyjścia: 0 – są nowe wyniki (warto odświeżyć stronę), 1 – mecze czekają, a źródła jeszcze nie mają wyników,
 2 – nic nie czeka (albo nie udało się odczytać stan.json). Tylko biblioteka standardowa Pythona.
 Użycie: python3 .github/wyniki.py https://<użytkownik>.github.io/<repo>/stan.json
 """
+import csv
 import datetime as dt
 import html
+import io
 import json
 import re
 import sys
@@ -58,16 +60,35 @@ def nba(mecze):
     return None
 
 
+def mlb(mecze):
+    ids = {m["id"] for m in mecze}
+    for d in sorted({m["data"] for m in mecze}):
+        dane = json.loads(pobierz(f"https://statsapi.mlb.com/api/v1/schedule?sportId=1&date={d}"))
+        for g in (g for x in dane.get("dates", []) for g in x.get("games", [])):
+            if str(g.get("gamePk")) in ids and g.get("status", {}).get("codedGameState") in ("F", "O"):
+                return f"MLB: jest wynik meczu z {d}"
+    return None
+
+
+def nfl(mecze):
+    ids = {m["id"] for m in mecze}
+    tekst = pobierz("https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv")
+    for x in csv.DictReader(io.StringIO(tekst)):
+        if x["game_id"] in ids and x["home_score"] != "":
+            return f"NFL: jest wynik meczu z {x['gameday']}"
+    return None
+
+
 def main(url):
     try:
         czekaja = json.loads(pobierz(f"{url}?t={int(time.time())}")).get("czekaja") or []
     except (OSError, ValueError) as ex:
-        print(f"Brak stanu strony ({ex}) – nie sprawdzam wyników NHL/NBA.")
+        print(f"Brak stanu strony ({ex}) – nie sprawdzam wyników NHL/NBA/MLB/NFL.")
         return 2
     if not czekaja:
-        print("Strona nie czeka na wyniki NHL/NBA.")
+        print("Strona nie czeka na wyniki NHL/NBA/MLB/NFL.")
         return 2
-    for sport, sprawdz in (("hokej", nhl), ("kosz", nba)):
+    for sport, sprawdz in (("hokej", nhl), ("kosz", nba), ("mlb", mlb), ("nfl", nfl)):
         mecze = [m for m in czekaja if m.get("sport") == sport]
         if not mecze:
             continue
@@ -79,7 +100,7 @@ def main(url):
         if jest:
             print(jest)
             return 0
-    print(f"Na wynik czeka {len(czekaja)} meczów NHL/NBA – źródła jeszcze go nie mają.")
+    print(f"Na wynik czeka {len(czekaja)} meczów NHL/NBA/MLB/NFL – źródła jeszcze go nie mają.")
     return 1
 
 

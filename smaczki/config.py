@@ -128,3 +128,26 @@ KOSZ_MIN_RZADKOSC = 1.3        # … rzadsza niż ok. 1 na 20 (wygrana gospodarz
 KOSZ_PROG_DNIA = 25            # ★ długa historia (waga jak w piłce)
 KOSZ_MAKS_FAKTOW = 4
 KOSZ_SKUTECZNOSC_OD = 1990
+
+# --- baseball: MLB (pasek „⚾ Baseball · MLB”; smaczki/mlb.py) ---
+MLB_WLACZONY = True            # python -m smaczki dzis --bez-mlb – jednorazowo bez MLB
+MLB_API = "https://statsapi.mlb.com/api/v1/schedule"  # oficjalne API MLB: sezony zasadnicze od 1901
+MLB_OD = 1901
+MLB_ODSWIEZ_MIN = 30           # bieżący sezon: pobierany ponownie po tylu minutach, gdy są mecze w pobliżu dziś
+MLB_MIN_SERIA = 4
+MLB_MIN_RZADKOSC = 1.3         # gospodarz wygrywa ok. 54%, więc u siebie zwykle od 5 wygranych, gość od 4
+MLB_PROG_DNIA = 25
+MLB_MAKS_FAKTOW = 4
+MLB_SKUTECZNOSC_OD = 1990
+
+# --- futbol amerykański: NFL (pasek „🏈 Futbol amerykański · NFL”; smaczki/nfl.py) ---
+NFL_WLACZONY = True            # python -m smaczki dzis --bez-nfl – jednorazowo bez NFL
+NFL_ARCHIWUM_URL = "https://raw.githubusercontent.com/fivethirtyeight/nfl-elo-game/master/data/nfl_games.csv"  # 1920–2020
+NFL_MECZE_URL = "https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv"  # od 1999, z kursami
+NFL_NFLVERSE_OD = 1999         # od tego sezonu nflverse (terminarz, wyniki, kursy), wcześniej archiwum
+NFL_ODSWIEZ_MIN = 30           # plik nflverse pobierany ponownie po tylu minutach w sezonie (poza sezonem – raz na dobę)
+NFL_MIN_SERIA = 4
+NFL_MIN_RZADKOSC = 1.3
+NFL_PROG_DNIA = 25
+NFL_MAKS_FAKTOW = 4
+NFL_SKUTECZNOSC_OD = 1990

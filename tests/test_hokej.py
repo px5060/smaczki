@@ -4,6 +4,7 @@ import datetime as dt
 import io
 import json
 import os
+import re
 import tempfile
 import unittest
 from unittest import mock
@@ -153,6 +154,11 @@ class TestStrona(unittest.TestCase):
                       "7 razy z rzędu w 60 min, u siebie i na wyjeździe (od 2018 r.) → "
                       '<span class="ok">trwa, teraz 8</span>', strona)
         self.assertIn("⏳ Czekają na wynik: Colorado Avalanche – San Jose Sharks.", strona)  # 4.11
+        # 📊 tabele: NHL (sezon 2026/27: jeden mecz z wynikiem) i Championship z terminarza piłkarskiego
+        tabele = json.loads(re.search(r"var TABELE = (\{.*?\});</script>", strona).group(1))
+        self.assertEqual(tabele["hokej"]["w"][0][:4], ["Colorado Avalanche", 1, 0, 0])
+        self.assertEqual(tabele["E1"]["w"][0][:4], ["Luton Town", 0, 1, 0])  # nazwy z archiwum, jak w kartach
+        self.assertIn('<details class="tab" data-t="hokej"><summary>📊 Tabela i statystyki</summary>', strona)
         with open(os.path.join(self.tmp, "stan.json"), encoding="utf-8") as f:     # dla „Czekanie na terminarz”
             self.assertEqual([(m["sport"], m["data"], m["id"]) for m in json.load(f)["czekaja"]],
                              [("hokej", "2026-11-04", "52")])
