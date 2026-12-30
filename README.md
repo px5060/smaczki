@@ -97,7 +97,8 @@ Strona otwiera się na dzisiejszym dniu.
 **Minione dni:** mecze, których wyniki są już w football-data.co.uk (dopisuje je z opóźnieniem kilku dni), ze smaczkami
 i typami dokładnie takimi, jak wyglądały rano w dniu meczu (liczone z historii sprzed tego dnia), oraz z wynikiem meczu.
 Przy każdym smaczku-serii jest **✔ utrzymała się** albo **✘ padła**, przy typach i ostatecznym typie **✔ trafiony** /
-**✘ nietrafiony**, przy predykcji dnia – wynik. Na przycisku dnia, na kafelkach krajów i w zakładkach lig są liczniki
+**✘ nietrafiony**, przy predykcji dnia – wynik. **Obok wyniku meczu od razu werdykt: ✔ siadło / ✘ padło** – czy typ
+meczu (z najdłuższej serii) wszedł (także w hokeju i NBA). Na przycisku dnia, na kafelkach krajów i w zakładkach lig są liczniki
 ✔/✘ serii, a na górze dnia podsumowanie: ile serii się utrzymało, ile ostatecznych typów weszło i czy weszła predykcja
 dnia. Kursy przy minionych dniach to kursy zamknięcia z football-data.co.uk. Nic nie jest zapisywane – minione dni
 są liczone od nowa przy każdym odświeżeniu. Mecze z minionych dni, których wyniku football-data.co.uk jeszcze nie

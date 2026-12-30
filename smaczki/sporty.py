@@ -289,7 +289,10 @@ def karta(p):
         opis = sp.opis_typu[t.typ].format(h=m.h, v=m.v)
         typ = (f'<div class="typy"><b>Typ meczu (najdłuższa seria – {mecze(t.n)})</b>'
                f'<div>{e(opis)}{_znak(p, t.typ, "✔ trafiony", "✘ nietrafiony")}</div></div>')
-    rez = f' <span class="rez">{_wynik_txt(sp, p.rezultat)}</span>' if p.rezultat else ""
+    rez = ""
+    if p.rezultat:  # wynik i od razu werdykt: typ meczu (najdłuższa seria) siadł albo padł
+        rez = (f' <span class="rez">{_wynik_txt(sp, p.rezultat)}</span>'
+               + (_znak(p, t.typ, "✔ siadło", "✘ padło") if t else ""))
     if p.czeka:
         rez = ' <span class="rez czeka">⏳ czeka na wynik</span>'
     return (f'<div class="card{" star" if p.dluga_historia else ""}" data-ul="{e(f"{m.data.isoformat()}|{m.h}|{m.v}")}" '
