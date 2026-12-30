@@ -385,13 +385,36 @@ def _sprawdzenie_html(wynik, dzien):
     return out
 
 
+DNI_TYG = ("pn", "wt", "śr", "czw", "pt", "sob", "nd")
+
+
+def _pusty(wynik, dzien):
+    """Pasek sportu w dniu bez jego meczów: odsyła do najbliższego dnia z meczami (kliknięcie – przejście do tego dnia),
+    a poza sezonem (MLB zimą) – „przerwa między sezonami”."""
+    sp = wynik.sport
+    nazwa = f"{sp.ikona} {sp.nazwa} · {sp.liga}"
+    dalej = sorted(d for d in wynik.dni if d > dzien)
+    if dalej:
+        d = dalej[0]
+        return (f'<button type="button" class="kafel sport {sp.kod} pusty idz" data-k="{sp.kod}" data-idz="{d.isoformat()}">'
+                f'<span class="kn">{e(nazwa)}</span><span class="km">brak meczów tego dnia · najbliższe: '
+                f'{DNI_TYG[d.weekday()]} {d:%d.%m} ›</span></button>')
+    if wynik.koniec and (dzien - wynik.koniec).days > 20:
+        opis = f"przerwa między sezonami (ostatni mecz {wynik.koniec:%d.%m.%Y})"
+    else:
+        opis = "brak meczów tego dnia"
+    return (f'<button type="button" class="kafel sport {sp.kod} pusty" data-k="{sp.kod}" disabled>'
+            f'<span class="kn">{e(nazwa)}</span><span class="km">{opis}</span></button>')
+
+
 def kafel(wynik, dzien, minal):
-    """(kafelek, panel) sportu w dniu: pasek na całą szerokość pod kafelkami krajów; bez meczów – ("", "")."""
+    """(kafelek, panel) sportu w dniu: pasek na całą szerokość pod kafelkami krajów. Dzień bez meczów tego sportu
+    (NFL gra głównie w niedziele, MLB – od końca marca do września) – szary pasek z najbliższym dniem z meczami."""
     sp = wynik.sport
     nazwa = f"{sp.ikona} {sp.nazwa} · {sp.liga}"
     dnia = wynik.dnia(dzien)
-    if not dnia:  # sport nie gra tego dnia (NFL – głównie w niedziele, MLB zimą) – bez paska
-        return "", ""
+    if not dnia:
+        return _pusty(wynik, dzien), ""
     ze = sorted([p for p in dnia if p.fakty], key=lambda p: -p.waga)
     dlugie = sum(1 for p in ze if p.dluga_historia)
     wyniki = ""

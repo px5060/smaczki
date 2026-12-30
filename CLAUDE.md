@@ -25,7 +25,7 @@ strona na GitHub Pages odświeżana przez GitHub Actions (`.github/workflows/sma
   Minione dni NHL/NBA: linia bilansu nad kafelkami, w panelu listy „✔ Przetrwały / ✘ Padły”. Strona zapisuje `stan.json`
   (mecze czekające na wynik); „Czekanie na terminarz” (`.github/wyniki.py`) odświeża stronę, gdy źródło ma już wynik.
 - Baseball (MLB, `smaczki/mlb.py`) i futbol amerykański (NFL, `smaczki/nfl.py`), na prośbę użytkownika: paski pod NBA,
-  tylko w dniach z meczami tego sportu. MLB – oficjalne API statsapi.mlb.com (od 1901); NFL – FiveThirtyEight
+  w dniu bez meczów szary pasek „najbliższe: … ›” (przejście do dnia), poza sezonem „przerwa między sezonami”. MLB – oficjalne API statsapi.mlb.com (od 1901); NFL – FiveThirtyEight
   nfl-elo-game (1920–1998) + nflverse (od 1999, z kursami na zwycięzcę; Pro-Football-Reference blokuje automaty).
   Jedna seria: wygrana; progi `MLB_*`, `NFL_*`.
 - 📊 Tabela i statystyki (na prośbę użytkownika, `smaczki/tabele.py`): w karcie meczu porównanie drużyn (miejsce, punkty,

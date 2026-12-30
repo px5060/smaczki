@@ -70,6 +70,10 @@ class TestSerie(unittest.TestCase):
         strona = R._kafle_html([], {"kraje": []}, None, [w], dt.date(2027, 1, 3), False)
         self.assertIn('class="kafel sport nfl" data-k="nfl"', strona)
         self.assertIn("🏈 Futbol amerykański · NFL", strona)
+        # dzień bez meczów NFL: szary pasek odsyła do najbliższego dnia z meczami (kliknięcie – przejście)
+        pusty = R._kafle_html([], {"kraje": []}, None, [w], dt.date(2027, 1, 1), False)
+        self.assertIn('data-k="nfl" data-idz="2027-01-03"', pusty)
+        self.assertIn("brak meczów tego dnia · najbliższe: nd 03.01 ›", pusty)
 
 
 if __name__ == "__main__":

@@ -73,10 +73,12 @@ class TestSerieIStrona(unittest.TestCase):
         self.assertIn('class="kafel sport mlb" data-k="mlb"', strona)
         self.assertIn("⚾ Baseball · MLB", strona)
 
-    def test_poza_sezonem_bez_paska(self):
+    def test_poza_sezonem_szary_pasek(self):
         w = self._wynik(dt.date(2026, 12, 23), dt.date(2027, 1, 5))
         self.assertEqual(w.pozycje, [])
-        self.assertNotIn('data-k="mlb"', R._kafle_html([], {"kraje": []}, None, [w], dt.date(2026, 12, 30), False))
+        strona = R._kafle_html([], {"kraje": []}, None, [w], dt.date(2026, 12, 30), False)
+        self.assertIn('class="kafel sport mlb pusty" data-k="mlb" disabled', strona)
+        self.assertIn("przerwa między sezonami (ostatni mecz 02.06.2022)", strona)
 
 
 if __name__ == "__main__":

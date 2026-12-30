@@ -434,6 +434,7 @@ border-radius:14px;padding:.6rem .8rem;cursor:pointer;min-width:0;width:100%}
 .kafel.akt{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
 .kafel.pusty{cursor:default;opacity:.55;padding:.35rem .8rem;border-left-color:var(--line)}
 .kafel.pusty .kn{font-size:.9rem}
+.kafel.pusty.idz{cursor:pointer;opacity:.75}
 .kafel.sport{border-left-color:#3b7dd8}
 .kafel.sport.kosz{border-left-color:#e07a1f}
 .kafel.sport.mlb{border-left-color:#7b5ea7}
@@ -959,7 +960,7 @@ def _kafle_html(dnia, info, skut, sporty=(), dzien=None, minal=False):
         kraje.append(f'<div class="kraj" data-k="{kod}" hidden>'
                      + "".join(_liga_html(n, m, skut, otwarta=jedna) for n, m in ligi) + "</div>")
     for w in sporty:
-        k, panel = S.kafel(w, dzien, minal)  # sport bez meczów tego dnia (np. MLB zimą) – bez paska
+        k, panel = S.kafel(w, dzien, minal)  # sport bez meczów tego dnia – szary pasek z najbliższym dniem
         kafle.append(k)
         kraje.append(panel)
     inne_ze = any(p.fakty for w in sporty for p in w.dnia(dzien))
@@ -1113,7 +1114,8 @@ Wygenerowano {teraz}.</footer>
   }}
   document.querySelectorAll(".kafel").forEach(function (b) {{
     b.addEventListener("click", function () {{
-      var k = b.getAttribute("data-k");
+      var k = b.getAttribute("data-k"), idz = b.getAttribute("data-idz");
+      if (idz) {{ pokaz(idz, k); window.scrollTo(0, 0); return; }}  // sport bez meczów – najbliższy dzień z meczami
       kraj = kraj === k ? "" : k;
       kafel(b.closest("section"), kraj);
       zapisz();
