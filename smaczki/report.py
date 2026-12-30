@@ -435,6 +435,8 @@ border-radius:14px;padding:.6rem .8rem;cursor:pointer;min-width:0;width:100%}
 .kafel.pusty .kn{font-size:.9rem}
 .kafel.sport{border-left-color:#3b7dd8}
 .kafel.sport.kosz{border-left-color:#e07a1f}
+.kafel.sport.mlb{border-left-color:#7b5ea7}
+.kafel.sport.nfl{border-left-color:#8d5a2b}
 .kafel.ulubione{border-left-color:var(--accent)}
 .kafel.akt{border-left-color:var(--accent)}
 .kafle>div.kraj{margin:-.1rem 0 .4rem}
@@ -934,7 +936,7 @@ def _kafle_html(dnia, info, skut, sporty=(), dzien=None, minal=False):
         kraje.append(f'<div class="kraj" data-k="{kod}" hidden>'
                      + "".join(_liga_html(n, m, skut, otwarta=jedna) for n, m in ligi) + "</div>")
     for w in sporty:
-        k, panel = S.kafel(w, dzien, minal)
+        k, panel = S.kafel(w, dzien, minal)  # sport bez meczów tego dnia (np. MLB zimą) – bez paska
         kafle.append(k)
         kraje.append(panel)
     inne_ze = any(p.fakty for w in sporty for p in w.dnia(dzien))
@@ -1289,7 +1291,9 @@ ODSWIEZ_JS = r"""
 def _podtytul(info):
     kraje = _kraje(info)
     if len(kraje) > 1:
-        return (" · ".join(e(k["nazwa"]) for k in kraje) + "".join(f" · {w.sport.ikona} {w.sport.nazwa.lower()} {w.sport.liga}" for w in info.get("sporty") or []) + f"<br>historia ligowa do {fmt(info['koniec'])} "
+        inne = "".join(f" · {w.sport.ikona} {w.sport.nazwa.lower()} {w.sport.liga}"
+                       for w in info.get("sporty") or [] if w.pozycje)  # sporty w sezonie
+        return (" · ".join(e(k["nazwa"]) for k in kraje) + inne + f"<br>historia ligowa do {fmt(info['koniec'])} "
                 "(zakres danych różny w krajach – na dole) · terminarz na kolejne dni pojawia się kilka dni wcześniej")
     return ("Premier League · Championship · League One · League Two<br>"
             f"historia ligowa od 1888 do {fmt(info['koniec'])} · terminarz na kolejne dni pojawia się kilka dni wcześniej")

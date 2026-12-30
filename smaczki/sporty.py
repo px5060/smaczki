@@ -39,6 +39,7 @@ class Sport:
     min_seria_zdania: dict = field(default_factory=dict)  # wyjątki od min_seria, np. {"O": 8}
     dogrywki: dict = field(default_factory=dict)          # koniec meczu -> dopisek przy wyniku, np. {"OT": " d."}
     opoznienie: str = ""        # kiedy źródło dopisuje wyniki (przy meczach czekających na wynik)
+    sezon_w_roku: bool = False  # sezon w jednym roku kalendarzowym (MLB), a nie przez dwa (2024/25)
 
 
 @dataclass
@@ -51,7 +52,8 @@ class Mecz:
     h: str                     # nazwy (aktualne nazwy franczyz)
     v: str
     wynik: tuple | None = None  # (punkty gospodarza, punkty gościa, koniec: "REG"/"OT"/…) – mecz rozegrany
-    id: str = ""               # identyfikator meczu w źródle (NHL) – do sprawdzania, czy są nowe wyniki
+    id: str = ""               # identyfikator meczu w źródle (NHL, MLB, NFL) – do sprawdzania, czy są nowe wyniki
+    kursy: dict | None = None  # kursy dziesiętne bukmacherów na zwycięzcę {"1": 1.45, "2": 2.80} (NFL), jeśli są
 
 
 @dataclass
@@ -206,6 +208,7 @@ class Wynik:
     pierwszy: dt.date | None = None
     koniec: dt.date | None = None
     skut: tuple | None = None  # (meczów, trafionych, od sezonu)
+    zwrot: tuple | None = None  # (meczów z kursem, zysk w stawkach, od sezonu) – gra za 1 na typ najdłuższej serii
     zrodlo: str = ""           # opis źródła do „Skąd dane” (HTML)
 
     def dnia(self, dzien):
@@ -219,7 +222,7 @@ class Wynik:
 def policz(sport, gry, od, do):
     """Pozycje meczów od..do (minione – smaczki sprzed meczu i wynik) i skuteczność ostatecznego typu na historii."""
     s = Serie(sport, szanse(sport, gry))
-    poz, n_skut, ok_skut = [], 0, 0
+    poz, n_skut, ok_skut, n_kurs, zysk, od_kurs = [], 0, 0, 0, 0.0, None
     for m in gry:
         w_oknie = od <= m.data <= do
         do_skut = m.wynik is not None and m.sezon >= sport.skutecznosc_od and m.data < od
@@ -230,11 +233,18 @@ def policz(sport, gry, od, do):
             if do_skut and f:
                 t = max(f, key=lambda x: (x.n, x.rzadkosc))
                 n_skut += 1
-                ok_skut += sport.trafiony(t.typ, *m.wynik)
+                traf = sport.trafiony(t.typ, *m.wynik)
+                ok_skut += traf
+                k = (m.kursy or {}).get(t.typ)
+                if k:  # zwrot przy grze za 1 na typ najdłuższej serii po kursie bukmachera
+                    n_kurs += 1
+                    zysk += (k - 1) if traf else -1
+                    od_kurs = od_kurs or m.sezon
         s.dodaj(m)
     rozegrane = [m for m in gry if m.wynik]
     return Wynik(sport, poz, len(rozegrane), rozegrane[0].data if rozegrane else None,
-                 rozegrane[-1].data if rozegrane else None, (n_skut, ok_skut, sport.skutecznosc_od))
+                 rozegrane[-1].data if rozegrane else None, (n_skut, ok_skut, sport.skutecznosc_od),
+                 zwrot=(n_kurs, zysk, od_kurs) if n_kurs else None)
 
 
 # ---------- strona ----------
@@ -287,6 +297,9 @@ def karta(p):
     typ = ""
     if t:
         opis = sp.opis_typu[t.typ].format(h=m.h, v=m.v)
+        kurs = (m.kursy or {}).get(t.typ)
+        if kurs:
+            opis += f" · kurs {kurs:.2f}"
         typ = (f'<div class="typy"><b>Typ meczu (najdłuższa seria – {mecze(t.n)})</b>'
                f'<div>{e(opis)}{_znak(p, t.typ, "✔ trafiony", "✘ nietrafiony")}</div></div>')
     rez = ""
@@ -369,13 +382,12 @@ def _sprawdzenie_html(wynik, dzien):
 
 
 def kafel(wynik, dzien, minal):
-    """(kafelek, panel) sportu w dniu: pasek na całą szerokość pod kafelkami krajów."""
+    """(kafelek, panel) sportu w dniu: pasek na całą szerokość pod kafelkami krajów; bez meczów – ("", "")."""
     sp = wynik.sport
     nazwa = f"{sp.ikona} {sp.nazwa} · {sp.liga}"
     dnia = wynik.dnia(dzien)
-    if not dnia:
-        return (f'<button type="button" class="kafel sport {sp.kod} pusty" data-k="{sp.kod}" disabled>'
-                f'<span class="kn">{e(nazwa)}</span><span class="km">brak meczów tego dnia</span></button>', "")
+    if not dnia:  # sport nie gra tego dnia (NFL – głównie w niedziele, MLB zimą) – bez paska
+        return "", ""
     ze = sorted([p for p in dnia if p.fakty], key=lambda p: -p.waga)
     dlugie = sum(1 for p in ze if p.dluga_historia)
     wyniki = ""
@@ -391,7 +403,7 @@ def kafel(wynik, dzien, minal):
          f'{mecze(len(dnia))}</span>'
          + (f'<span class="kd">{dlugie} z długą historią</span>' if dlugie else "") + wyniki + "</button>")
     gdzie = ("Wyniki z nocy po tym dniu." if minal else
-             "Mecze grane w nocy po tym dniu – godziny polskie.")
+             "Godziny polskie; mecz jest pod datą amerykańską, więc często gra się w nocy po tym dniu.")
     licz = odmiana(len(ze), "mecz ze smaczkiem", "mecze ze smaczkami", "meczów ze smaczkami") \
         + (f" · ★{dlugie}" if dlugie else "")
     if minal and ze:
@@ -419,15 +431,29 @@ def czekajace(wyniki, dzis):
             for w in wyniki for p in w.pozycje if p.fakty and p.rezultat is None and p.mecz.data < dzis]
 
 
+def _sezon(sport, rok):
+    """Sezon do opisu: przez dwa lata kalendarzowe (2024/25) albo w jednym (MLB – sezon_rok_kalendarzowy)."""
+    return str(rok) if sport.sezon_w_roku else f"{rok}/{(rok + 1) % 100:02d}"
+
+
+def _tys(n):
+    return f"{n:,}".replace(",", "\u00a0")
+
+
 def dane_html(wynik):
     """Pozycja sportu w sekcji „Skąd dane”."""
     sp = wynik.sport
-    txt = (f"<b>{e(sp.nazwa)} ({e(sp.liga)}):</b> {wynik.zrodlo} – {wynik.liczba:,} meczów sezonu zasadniczego "
+    txt = (f"<b>{e(sp.nazwa)} ({e(sp.liga)}):</b> {wynik.zrodlo} – {_tys(wynik.liczba)} meczów sezonu zasadniczego "
            f"od {wynik.pierwszy:%d.%m.%Y} do {wynik.koniec:%d.%m.%Y}. Mecz jest pod datą amerykańską – w Polsce gra się "
-           "w nocy. Serie jak w piłce: tylko mecze tej pary, wszystkie albo u gospodarza.").replace(",", "\u00a0")
+           "zwykle wieczorem albo w nocy. Serie jak w piłce: tylko mecze tej pary, wszystkie albo u gospodarza.")
     n, ok, od = wynik.skut or (0, 0, 0)
     if n:
-        txt += (f" Typ najdłuższej serii trafiał w {100 * ok / n:.0f}% z {n:,} meczów od sezonu {od}/{(od + 1) % 100:02d} "
-                "– bez kursów nie wiadomo, czy to się opłaca (serię ma zwykle lepsza drużyna, z niskim kursem)."
-                ).replace(",", "\u00a0")
+        txt += f" Typ najdłuższej serii trafiał w {100 * ok / n:.0f}% z {_tys(n)} meczów od sezonu {_sezon(sp, od)}"
+        if wynik.zwrot:
+            nk, zysk, odk = wynik.zwrot
+            proc = f"{100 * zysk / nk:+.1f}".replace("-", "−").replace(".", ",")
+            txt += (f"; gra za 1 na ten typ po kursach bukmacherów ({_tys(nk)} meczów od {_sezon(sp, odk)}) dała zwrot "
+                    f"{proc}%.")
+        else:
+            txt += " – bez kursów nie wiadomo, czy to się opłaca (serię ma zwykle lepsza drużyna, z niskim kursem)."
     return txt

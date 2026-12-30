@@ -24,6 +24,10 @@ strona na GitHub Pages odświeżana przez GitHub Actions (`.github/workflows/sma
   jedna seria: wygrana z dogrywką; progi `KOSZ_*`. Wspólny silnik i wygląd innych sportów: `smaczki/sporty.py`.
   Minione dni NHL/NBA: linia bilansu nad kafelkami, w panelu listy „✔ Przetrwały / ✘ Padły”. Strona zapisuje `stan.json`
   (mecze czekające na wynik); „Czekanie na terminarz” (`.github/wyniki.py`) odświeża stronę, gdy źródło ma już wynik.
+- Baseball (MLB, `smaczki/mlb.py`) i futbol amerykański (NFL, `smaczki/nfl.py`), na prośbę użytkownika: paski pod NBA,
+  tylko w dniach z meczami tego sportu. MLB – oficjalne API statsapi.mlb.com (od 1901); NFL – FiveThirtyEight
+  nfl-elo-game (1920–1998) + nflverse (od 1999, z kursami na zwycięzcę; Pro-Football-Reference blokuje automaty).
+  Jedna seria: wygrana; progi `MLB_*`, `NFL_*`.
 - Strona: kalendarz dni, w dniu kafelki krajów (★ = liczba meczów ze smaczkami), po kliknięciu ligi kraju.
   Minione dni (7): smaczki sprzed meczu + wynik, ✔ seria utrzymała się / ✘ padła.
 - Tylko mecze ligowe. Puchary/baraże/Tarcza Wspólnoty – na razie nie (archiwum tylko do 2019, brak darmowego

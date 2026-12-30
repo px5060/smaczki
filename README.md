@@ -29,6 +29,9 @@ Przykład z 7.11.2026:
 | Hokej (NHL): wszystkie mecze sezonu zasadniczego od 1917/18, wyniki i terminarz | oficjalne API NHL `api-web.nhle.com/v1/schedule/<data>` (tygodniowe terminarze; zakończone sezony w `dane/nhl/`, bieżący przy każdym uruchomieniu) | nie |
 | Koszykówka (NBA): sezon zasadniczy od 1946/47 do 2014/15 | archiwum FiveThirtyEight `github.com/fivethirtyeight/data` (`nba-elo/nbaallelo.csv`, pobierane raz do `dane/nba/`) | nie |
 | Koszykówka (NBA): od 2015/16, wyniki i terminarz | **Basketball-Reference**: strony miesięcy `leagues/NBA_<rok>_games-<miesiąc>.html` (zapytania co 3,5 s; zakończone miesiące raz, bieżący najwyżej co 45 min) | nie |
+| Baseball (MLB): sezon zasadniczy od 1901, wyniki i terminarz | **oficjalne API MLB** `statsapi.mlb.com` (jedno zapytanie na sezon; zakończone sezony raz, bieżący najwyżej co 30 min) | nie |
+| Futbol amerykański (NFL): 1920–1998 | archiwum FiveThirtyEight `github.com/fivethirtyeight/nfl-elo-game` (`data/nfl_games.csv`, z AFL) | nie |
+| Futbol amerykański (NFL): od 1999, wyniki, terminarz i **kursy** | **nflverse** `github.com/nflverse/nfldata` (`data/games.csv`; kursy na zwycięzcę od ok. 2006) | nie |
 | …albo zamiast tego | API-Football v3 (jedno zapytanie na ligę i sezon: ok. 12 przy pierwszym uruchomieniu, potem 4) | tak, `API_FOOTBALL_KEY` |
 
 Domyślnie (`--zrodlo auto`): API-Football, jeśli ustawiony jest klucz, w przeciwnym razie football-data.co.uk.
@@ -169,6 +172,21 @@ Na historii od 1990/91 typ najdłuższej serii trafiał w ok. 67% meczów – to
 z nową długością) i **✘ Padły** – każdy smaczek z wynikiem meczu; karty meczów są zwinięte pod listami. Mecze bez wyniku:
 ⏳ (API NHL ma wynik zaraz po meczu, Basketball-Reference – kilka godzin później, rano czasu amerykańskiego; bieżący miesiąc
 NBA z takimi meczami jest pobierany ponownie już po 5 min, `KOSZ_ODSWIEZ_WYNIKI_MIN`).
+
+### Baseball (MLB) i futbol amerykański (NFL)
+
+Pod NBA są paski **⚾ Baseball · MLB** i **🏈 Futbol amerykański · NFL** – działają jak hokej i NBA (★, ♡, w minionych
+dniach ✔/✘ i listy „Przetrwały / Padły”, przy wyniku „✔ siadło / ✘ padło”). Pasek sportu jest tylko w dniach, w których ten
+sport gra (NFL głównie w niedziele i poniedziałki, MLB od końca marca do końca września – zimą wcale). Jedna seria:
+**wygrana** (w NFL licząc dogrywkę; remis przerywa serię obu drużyn) w obu układach – u gospodarza z tym rywalem i we
+wszystkich meczach pary. Progi jak wszędzie (od 4 meczów, rzadkość ≥ 1,3), `MLB_*` i `NFL_*` w `smaczki/config.py`,
+`--bez-mlb` / `--bez-nfl` – strona bez paska. Tylko sezon zasadniczy; franczyzy po przeprowadzkach razem (MLB: stałe
+identyfikatory w API, np. Montreal Expos → Washington Nationals; NFL: Oakland → Las Vegas Raiders, San Diego → Los Angeles
+Chargers, St. Louis → Los Angeles Rams). NFL: AFL 1960–69 liczona (jak w oficjalnych statystykach), AAFC 1946–49 nie.
+**Kursy bukmacherów (NFL):** nflverse podaje kurs na zwycięzcę (moneyline, przeliczony na dziesiętny) – na karcie przy typie
+meczu „kurs 1.46”, a w „Skąd dane” zwrot z gry za 1 na typ najdłuższej serii na historii. Na historii od 1990 typ
+najdłuższej serii trafiał w MLB w ok. 55% meczów, w NFL w ok. 58%; gra po kursach w NFL od 2006 dała zwrot ok. −3%.
+Pro-Football-Reference (pełna historia NFL) blokuje automaty, dlatego NFL do 1998 jest z archiwum FiveThirtyEight.
 
 ### Podgląd wyników
 
@@ -422,7 +440,8 @@ dat, cache, budżet zapytań, mapowanie nazw, błąd planu), tryb bez klucza, po
 
 ## Ograniczenia
 
-- Tylko mecze ligowe (bez pucharów); w hokeju i koszykówce tylko sezon zasadniczy NHL/NBA (bez play-offów).
+- Tylko mecze ligowe (bez pucharów); w hokeju, koszykówce, baseballu i futbolu amerykańskim tylko sezon zasadniczy
+  NHL/NBA/MLB/NFL (bez play-offów).
 - NBA od 2015/16 jest odczytywane ze stron Basketball-Reference (nie oficjalne API) – gdy zmienią układ strony, pasek NBA
   zniknie do czasu poprawki (reszta strony działa dalej).
 - Kluby, które grały poza ligami z danych (np. w National League, w 2. lidze Hiszpanii, Włoch, Francji czy Holandii,

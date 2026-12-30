@@ -15,6 +15,8 @@ import pandas as pd
 from . import config as C
 from . import hokej as H
 from . import kosz as K
+from . import mlb as B
+from . import nfl as N
 from . import sporty as S
 from . import kopia, skutecznosc
 from .data_loader import (BladDanych, Mecz, pobierz_archiwum, wczytaj_archiwum, wlaczone_ligi,
@@ -255,12 +257,14 @@ def cmd_terminarz(a, dzienny):
         sys.exit(f"Brak meczów do rozegrania w okresie {od} – {do}.")
     _ostrzez_nazwy(lista)
     info = _info(lista, wlasne)
-    # inne sporty (hokej NHL, koszykówka NBA) – paski na stronie; nie przy udawanej dacie (--dzis, chyba że
-    # --hokej/--kosz w testach), samym archiwum ani z --bez-hokeja / --bez-kosza
+    # inne sporty (hokej NHL, koszykówka NBA, baseball MLB, futbol amerykański NFL) – paski na stronie; nie przy
+    # udawanej dacie (--dzis, chyba że --hokej/--kosz/--mlb/--nfl w testach), samym archiwum ani z --bez-…
     if dzienny and a.html and a.zrodlo != "brak":
         info["sporty"] = []
         for modul, wlaczony, bez, wymus in ((H, C.HOKEJ_WLACZONY, "bez_hokeja", "hokej"),
-                                            (K, C.KOSZ_WLACZONY, "bez_kosza", "kosz")):
+                                            (K, C.KOSZ_WLACZONY, "bez_kosza", "kosz"),
+                                            (B, C.MLB_WLACZONY, "bez_mlb", "mlb"),
+                                            (N, C.NFL_WLACZONY, "bez_nfl", "nfl")):
             if not wlaczony or getattr(a, bez, False) or (a.dzis and not getattr(a, wymus, False)):
                 continue
             w = modul.zbierz(a.dane, dzis, od_terminarza, do)
@@ -488,7 +492,11 @@ def main(argv=None):
     p.add_argument("--bez-hokeja", action="store_true", help="strona bez paska Hokej (NHL)")
     p.add_argument("--bez-kosza", action="store_true", help="strona bez paska Koszykówka (NBA)")
     p.add_argument("--hokej", action="store_true", help=argparse.SUPPRESS)  # do testów: hokej także przy --dzis
+    p.add_argument("--bez-mlb", action="store_true", help="strona bez paska Baseball (MLB)")
+    p.add_argument("--bez-nfl", action="store_true", help="strona bez paska Futbol amerykański (NFL)")
     p.add_argument("--kosz", action="store_true", help=argparse.SUPPRESS)   # do testów: NBA także przy --dzis
+    p.add_argument("--mlb", action="store_true", help=argparse.SUPPRESS)    # do testów: MLB także przy --dzis
+    p.add_argument("--nfl", action="store_true", help=argparse.SUPPRESS)    # do testów: NFL także przy --dzis
 
     p = sub.add_parser("kolejka", parents=[wspolne], help="terminarz na N dni albo z pliku CSV")
     terminarzowe(p, 7, "raport_kolejka.txt")
