@@ -176,8 +176,9 @@ NBA z takimi meczami jest pobierany ponownie już po 5 min, `KOSZ_ODSWIEZ_WYNIKI
 ### Baseball (MLB) i futbol amerykański (NFL)
 
 Pod NBA są paski **⚾ Baseball · MLB** i **🏈 Futbol amerykański · NFL** – działają jak hokej i NBA (★, ♡, w minionych
-dniach ✔/✘ i listy „Przetrwały / Padły”, przy wyniku „✔ siadło / ✘ padło”). Pasek sportu jest tylko w dniach, w których ten
-sport gra (NFL głównie w niedziele i poniedziałki, MLB od końca marca do końca września – zimą wcale). Jedna seria:
+dniach ✔/✘ i listy „Przetrwały / Padły”, przy wyniku „✔ siadło / ✘ padło”). W dniu bez meczów danego sportu (NFL
+gra głównie w niedziele i poniedziałki, MLB od końca marca do końca września) pasek jest szary: „brak meczów tego dnia ·
+najbliższe: nd 03.01 ›” – kliknięcie przenosi do tego dnia z otwartym sportem; poza sezonem „przerwa między sezonami”. Jedna seria:
 **wygrana** (w NFL licząc dogrywkę; remis przerywa serię obu drużyn) w obu układach – u gospodarza z tym rywalem i we
 wszystkich meczach pary. Progi jak wszędzie (od 4 meczów, rzadkość ≥ 1,3), `MLB_*` i `NFL_*` w `smaczki/config.py`,
 `--bez-mlb` / `--bez-nfl` – strona bez paska. Tylko sezon zasadniczy; franczyzy po przeprowadzkach razem (MLB: stałe
