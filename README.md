@@ -104,9 +104,10 @@ są liczone od nowa przy każdym odświeżeniu. Mecze z minionych dni, których 
 dopisało, zostają na stronie z dopiskiem **⏳ czeka na wynik** (ze smaczkami sprzed meczu); ✔/✘ pojawią się same,
 gdy wynik trafi do danych. Gdy w terminarzu nie ma żadnych nadchodzących meczów (np. przerwa na mecze reprezentacji),
 strona pisze to wprost i pokazuje minione dni. „Dziś”, „Jutro” i „Wczoraj” liczy telefon według swojej daty, więc
-strona wygenerowana poprzedniego dnia i tak otwiera się na właściwym dniu. Po wybraniu dnia: **kafelki krajów** (Anglia, Hiszpania, Włochy, Niemcy, Francja, Holandia) – na kafelku
+strona wygenerowana poprzedniego dnia i tak otwiera się na właściwym dniu. Po wybraniu dnia: **kafelki krajów** (Anglia, Hiszpania, Włochy, Niemcy, Francja, Holandia) – paski na całą szerokość,
+jeden pod drugim (kraj bez meczów – wąski, wyszarzony pasek); na pasku
 **★ i liczba meczów ze smaczkami**, liczba meczów tego dnia i ile z nich ma długą historię. Kliknięcie kafelka pokazuje
-**ligi kraju** jako rozwijane zakładki z licznikami (Anglia: Premier League, Championship, League One, League Two; Niemcy: Bundesliga i 2. Bundesliga;
+tuż pod nim **ligi kraju** jako rozwijane zakładki z licznikami (Anglia: Premier League, Championship, League One, League Two; Niemcy: Bundesliga i 2. Bundesliga;
 kraj z jedną ligą: od razu rozwinięta); po rozwinięciu mecze ze smaczkami, od najciekawszego. Ponowne
 kliknięcie kafelka go zamyka. Wybrany dzień i kraj są zapamiętane w adresie (#RRRR-MM-DD/kraj).
 **♥ Ulubione:** przy każdym meczu jest **♡** – dotknięcie dodaje mecz do ulubionych (♥), ponowne usuwa. Pierwszy kafelek
@@ -114,7 +115,8 @@ dnia, **„Ulubione”**, pokazuje liczbę ulubionych meczów tego dnia, a po kl
 ligi) – stamtąd też można je usunąć (♥). Lista jest zapisana tylko w tym telefonie/przeglądarce (pamięć przeglądarki,
 nic nie trafia do repo), wpisy starsze niż 30 dni znikają same.
 **Mecze bez żadnej serii** (1X2, under/over, obie strzelą, dokładny wynik) **nie są pokazywane**; liga bez nich
-ma dopisek „brak smaczków”. Na dole dnia **ostateczna predykcja dnia** i pod nią **wszystkie typy dnia**: każdy mecz z serią
+ma dopisek „brak smaczków”. Na dole dnia **ostateczna predykcja dnia** – zwinięta pokazuje mecz, typ i wynik, po dotknięciu
+rozwija uzasadnienie, historię i **wszystkie typy dnia**: każdy mecz z serią
 w jednej linii (godzina, mecz, ostateczny typ, kurs, długość serii), od najdłuższej serii.
 
 Kliknięcie w **smaczek** („mecze serii ▾”), w typ na liście typów dnia albo w „★ OSTATECZNY TYP” przy meczu rozwija
@@ -127,7 +129,7 @@ Pod legendą spis wcześniejszych serii z latami, np. „2008–2020: Birmingham
 
 ### Hokej (NHL)
 
-Pod kafelkami krajów są paski innych sportów (silnik i wygląd wspólny: `smaczki/sporty.py`). Pierwszy to **🏒 Hokej · NHL** (na całą szerokość – inny sport): ★ i liczba meczów NHL ze smaczkami
+Pod kafelkami krajów są paski innych sportów (silnik i wygląd wspólny: `smaczki/sporty.py`). Pierwszy to **🏒 Hokej · NHL** (niebieski pasek): ★ i liczba meczów NHL ze smaczkami
 tego dnia, liczba meczów, ile z długą historią, a w minionych dniach ✔/✘ serii. Kliknięcie pokazuje mecze ze smaczkami
 (od najciekawszego) z ♡ ulubionymi jak w piłce. Mecz jest pod **datą amerykańską** – w Polsce gra się w nocy, więc
 godzina na karcie jest polska, a po północy z dniem tygodnia (np. „pn 01:00” przy niedzieli). Wyniki z nocy widać
