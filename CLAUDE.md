@@ -22,6 +22,8 @@ strona na GitHub Pages odświeżana przez GitHub Actions (`.github/workflows/sma
 - Koszykówka (NBA, `smaczki/kosz.py`, na prośbę użytkownika): pasek „🏀 Koszykówka · NBA” pod hokejem; archiwum
   FiveThirtyEight do 2014/15 + Basketball-Reference od 2015/16 (strony miesięcy, co 3,5 s – ich limit 20/min);
   jedna seria: wygrana z dogrywką; progi `KOSZ_*`. Wspólny silnik i wygląd innych sportów: `smaczki/sporty.py`.
+  Minione dni NHL/NBA: linia bilansu nad kafelkami, w panelu listy „✔ Przetrwały / ✘ Padły”. Strona zapisuje `stan.json`
+  (mecze czekające na wynik); „Czekanie na terminarz” (`.github/wyniki.py`) odświeża stronę, gdy źródło ma już wynik.
 - Strona: kalendarz dni, w dniu kafelki krajów (★ = liczba meczów ze smaczkami), po kliknięciu ligi kraju.
   Minione dni (7): smaczki sprzed meczu + wynik, ✔ seria utrzymała się / ✘ padła.
 - Tylko mecze ligowe. Puchary/baraże/Tarcza Wspólnoty – na razie nie (archiwum tylko do 2019, brak darmowego

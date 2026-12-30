@@ -104,9 +104,10 @@ są liczone od nowa przy każdym odświeżeniu. Mecze z minionych dni, których 
 dopisało, zostają na stronie z dopiskiem **⏳ czeka na wynik** (ze smaczkami sprzed meczu); ✔/✘ pojawią się same,
 gdy wynik trafi do danych. Gdy w terminarzu nie ma żadnych nadchodzących meczów (np. przerwa na mecze reprezentacji),
 strona pisze to wprost i pokazuje minione dni. „Dziś”, „Jutro” i „Wczoraj” liczy telefon według swojej daty, więc
-strona wygenerowana poprzedniego dnia i tak otwiera się na właściwym dniu. Po wybraniu dnia: **kafelki krajów** (Anglia, Hiszpania, Włochy, Niemcy, Francja, Holandia) – na kafelku
+strona wygenerowana poprzedniego dnia i tak otwiera się na właściwym dniu. Po wybraniu dnia: **kafelki krajów** (Anglia, Hiszpania, Włochy, Niemcy, Francja, Holandia) – paski na całą szerokość,
+jeden pod drugim (kraj bez meczów – wąski, wyszarzony pasek); na pasku
 **★ i liczba meczów ze smaczkami**, liczba meczów tego dnia i ile z nich ma długą historię. Kliknięcie kafelka pokazuje
-**ligi kraju** jako rozwijane zakładki z licznikami (Anglia: Premier League, Championship, League One, League Two; Niemcy: Bundesliga i 2. Bundesliga;
+tuż pod nim **ligi kraju** jako rozwijane zakładki z licznikami (Anglia: Premier League, Championship, League One, League Two; Niemcy: Bundesliga i 2. Bundesliga;
 kraj z jedną ligą: od razu rozwinięta); po rozwinięciu mecze ze smaczkami, od najciekawszego. Ponowne
 kliknięcie kafelka go zamyka. Wybrany dzień i kraj są zapamiętane w adresie (#RRRR-MM-DD/kraj).
 **♥ Ulubione:** przy każdym meczu jest **♡** – dotknięcie dodaje mecz do ulubionych (♥), ponowne usuwa. Pierwszy kafelek
@@ -114,7 +115,8 @@ dnia, **„Ulubione”**, pokazuje liczbę ulubionych meczów tego dnia, a po kl
 ligi) – stamtąd też można je usunąć (♥). Lista jest zapisana tylko w tym telefonie/przeglądarce (pamięć przeglądarki,
 nic nie trafia do repo), wpisy starsze niż 30 dni znikają same.
 **Mecze bez żadnej serii** (1X2, under/over, obie strzelą, dokładny wynik) **nie są pokazywane**; liga bez nich
-ma dopisek „brak smaczków”. Na dole dnia **ostateczna predykcja dnia** i pod nią **wszystkie typy dnia**: każdy mecz z serią
+ma dopisek „brak smaczków”. Na dole dnia **ostateczna predykcja dnia** – zwinięta pokazuje mecz, typ i wynik, po dotknięciu
+rozwija uzasadnienie, historię i **wszystkie typy dnia**: każdy mecz z serią
 w jednej linii (godzina, mecz, ostateczny typ, kurs, długość serii), od najdłuższej serii.
 
 Kliknięcie w **smaczek** („mecze serii ▾”), w typ na liście typów dnia albo w „★ OSTATECZNY TYP” przy meczu rozwija
@@ -127,7 +129,7 @@ Pod legendą spis wcześniejszych serii z latami, np. „2008–2020: Birmingham
 
 ### Hokej (NHL)
 
-Pod kafelkami krajów są paski innych sportów (silnik i wygląd wspólny: `smaczki/sporty.py`). Pierwszy to **🏒 Hokej · NHL** (na całą szerokość – inny sport): ★ i liczba meczów NHL ze smaczkami
+Pod kafelkami krajów są paski innych sportów (silnik i wygląd wspólny: `smaczki/sporty.py`). Pierwszy to **🏒 Hokej · NHL** (niebieski pasek): ★ i liczba meczów NHL ze smaczkami
 tego dnia, liczba meczów, ile z długą historią, a w minionych dniach ✔/✘ serii. Kliknięcie pokazuje mecze ze smaczkami
 (od najciekawszego) z ♡ ulubionymi jak w piłce. Mecz jest pod **datą amerykańską** – w Polsce gra się w nocy, więc
 godzina na karcie jest polska, a po północy z dniem tygodnia (np. „pn 01:00” przy niedzieli). Wyniki z nocy widać
@@ -161,6 +163,12 @@ Hornets). Progi `KOSZ_*` w `smaczki/config.py`, `--bez-kosza` – strona bez pas
 (18 MB) i sezony od 2015/16 z Basketball-Reference (ok. 100 stron, ok. 6 min), potem 1–3 strony na odświeżenie.
 Na historii od 1990/91 typ najdłuższej serii trafiał w ok. 67% meczów – to prawie zawsze faworyt z niskim kursem.
 
+**Jak sprawdziły się smaczki** (hokej i NBA): w minionym dniu na górze jest linia dla każdego sportu („🏒 NHL: serie
+✔ utrzymało się 3 · ✘ padło 1 · typy meczów: trafione 2 z 3”), a po kliknięciu paska listy **✔ Przetrwały** (seria trwa,
+z nową długością) i **✘ Padły** – każdy smaczek z wynikiem meczu; karty meczów są zwinięte pod listami. Mecze bez wyniku:
+⏳ (API NHL ma wynik zaraz po meczu, Basketball-Reference – kilka godzin później, rano czasu amerykańskiego; bieżący miesiąc
+NBA z takimi meczami jest pobierany ponownie już po 5 min, `KOSZ_ODSWIEZ_WYNIKI_MIN`).
+
 ### Podgląd wyników
 
 Na stronie każdy mecz ma przycisk **„Pokaż wyniki”**: wszystkie mecze ligowe u gospodarza z tym rywalem (od najnowszego,
@@ -180,9 +188,12 @@ i publikuje stronę na GitHub Pages. Gdy publikacja padnie na chwilowym błędzi
 **Nowy terminarz** (football-data.co.uk dodaje go w ciągu dnia, zwykle we wtorek i w piątek ok. 12–16 w Polsce) łapie
 osobny workflow **„Czekanie na terminarz”** (`.github/workflows/terminarz.yml`, skrypt `.github/terminarz.sh`): rusza rano,
 co 30 minut sprawdza datę pliku `fixtures.csv` i gdy jest nowsza niż ostatnia aktualizacja strony, od razu uruchamia
-„Smaczki dnia” – strona ma nowe mecze najwyżej ok. pół godziny po ich pojawieniu się. Czeka najwyżej do 18:00 UTC; przed limitem 6 h
-zadania GitHuba przekazuje czekanie następnemu uruchomieniu. Gdy jego poranny harmonogram zostanie pominięty, uruchamia go
-też „Smaczki dnia” (zaplanowane uruchomienie między 8 a 17 UTC). Na publicznym repo minuty Actions są bezpłatne.
+„Smaczki dnia” – strona ma nowe mecze najwyżej ok. pół godziny po ich pojawieniu się. Tak samo czeka na **wyniki nocnych
+meczów NHL i NBA**: strona zapisuje obok siebie `stan.json` z meczami ze smaczkami, które czekają na wynik, a
+`.github/wyniki.py` sprawdza co 30 minut, czy API NHL albo Basketball-Reference już go ma – wtedy też uruchamia „Smaczki
+dnia”, więc rano widać, które serie przetrwały. Czeka najwyżej do 18:00 UTC; przed limitem 6 h
+zadania GitHuba przekazuje czekanie następnemu uruchomieniu. Gdy jego poranny harmonogram (od 5:41 UTC) zostanie pominięty,
+uruchamia go też „Smaczki dnia” (zaplanowane uruchomienie między 5 a 17 UTC). Na publicznym repo minuty Actions są bezpłatne.
 Powiadomienie na telefon przychodzi najwyżej raz dziennie i nie wcześniej niż o 7:00 (`NTFY_OD_GODZINY`).
 
 1. Załóż na GitHubie **publiczne** repozytorium (np. `smaczki`) i wrzuć do niego te pliki (kod nie zawiera kluczy ani danych).

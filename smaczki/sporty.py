@@ -38,6 +38,7 @@ class Sport:
     uwaga: str                  # dopisek w panelu sportu (zasady liczenia)
     min_seria_zdania: dict = field(default_factory=dict)  # wyjątki od min_seria, np. {"O": 8}
     dogrywki: dict = field(default_factory=dict)          # koniec meczu -> dopisek przy wyniku, np. {"OT": " d."}
+    opoznienie: str = ""        # kiedy źródło dopisuje wyniki (przy meczach czekających na wynik)
 
 
 @dataclass
@@ -50,6 +51,7 @@ class Mecz:
     h: str                     # nazwy (aktualne nazwy franczyz)
     v: str
     wynik: tuple | None = None  # (punkty gospodarza, punkty gościa, koniec: "REG"/"OT"/…) – mecz rozegrany
+    id: str = ""               # identyfikator meczu w źródle (NHL) – do sprawdzania, czy są nowe wyniki
 
 
 @dataclass
@@ -307,6 +309,62 @@ def bilans(pozycje):
     return ok, zle
 
 
+def sprawdzenie(wynik, dzien):
+    """Miniony dzień: (serie utrzymane, serie przerwane, trafione typy meczów, rozstrzygnięte typy, czekające mecze)."""
+    ze = [p for p in wynik.dnia(dzien) if p.fakty]
+    ok, zle = bilans(ze)
+    typy = [p.trafiony(p.ostateczny.typ) for p in ze if p.rezultat]
+    return ok, zle, sum(typy), len(typy), sum(1 for p in ze if p.rezultat is None)
+
+
+def linia_dnia(wynik, dzien):
+    """Jedna linia do podsumowania minionego dnia (nad kafelkami): jak sprawdziły się smaczki sportu; None – brak."""
+    ok, zle, traf, typy, czeka = sprawdzenie(wynik, dzien)
+    if not (ok or zle or czeka):
+        return None
+    sp = wynik.sport
+    czesci = []
+    if ok or zle:
+        czesci.append(f'serie <span class="ok">✔ utrzymało się {ok}</span> · <span class="zle">✘ padło {zle}</span>')
+        czesci.append(f"typy meczów: trafione {traf} z {typy}")
+    if czeka:
+        czesci.append(f"⏳ {mecze(czeka)} czeka na wynik")
+    return f"{sp.ikona} {e(sp.liga)}: " + " · ".join(czesci)
+
+
+def _sprawdzenie_html(wynik, dzien):
+    """Panel minionego dnia: podsumowanie i listy – które serie przetrwały, a które padły (po wynikach z nocy)."""
+    sp = wynik.sport
+    ok, zle, traf, typy, czeka = sprawdzenie(wynik, dzien)
+    trwa, padla, czekaja = [], [], []
+    for p in sorted((p for p in wynik.dnia(dzien) if p.fakty), key=lambda p: -p.waga):
+        m = p.mecz
+        if p.rezultat is None:
+            czekaja.append(f"{m.h} – {m.v}")
+            continue
+        mecz = f"<b>{e(m.h)} – {e(m.v)} {_wynik_txt(sp, p.rezultat)}</b>"
+        for f in p.fakty[:sp.maks_faktow]:
+            if p.trafiony(f.typ):
+                trwa.append(f'<li>{mecz}<br>{e(f.tekst)} → <span class="ok">trwa, teraz {f.n + 1}</span></li>')
+            else:
+                padla.append(f'<li>{mecz}<br>{e(f.tekst)} → <span class="zle">przerwana</span></li>')
+    czesci = []
+    if ok or zle:
+        czesci.append(f'serie: <span class="ok">✔ utrzymało się {ok}</span> · <span class="zle">✘ padło {zle}</span>'
+                      f" · typy meczów: trafione {traf} z {typy}")
+    if czeka:
+        czesci.append(f"⏳ {mecze(czeka)} czeka na wynik" + (f" ({e(sp.opoznienie)})" if sp.opoznienie else ""))
+    out = ('<p class="podsum minal">' + ("Rozegrane – " if (ok or zle) else "") + " · ".join(czesci)
+           + ". Smaczki sprzed meczu.</p>")
+    if trwa:
+        out += f'<p class="spr-n ok">✔ Przetrwały ({len(trwa)})</p><ul class="spr">{"".join(trwa)}</ul>'
+    if padla:
+        out += f'<p class="spr-n zle">✘ Padły ({len(padla)})</p><ul class="spr">{"".join(padla)}</ul>'
+    if czekaja:
+        out += f'<p class="legenda">⏳ Czekają na wynik: {e(", ".join(czekaja))}.</p>'
+    return out
+
+
 def kafel(wynik, dzien, minal):
     """(kafelek, panel) sportu w dniu: pasek na całą szerokość pod kafelkami krajów."""
     sp = wynik.sport
@@ -329,7 +387,7 @@ def kafel(wynik, dzien, minal):
          f'<span class="km">{odmiana(len(ze), "smaczek", "smaczki", "smaczków").split(" ", 1)[1]} · '
          f'{mecze(len(dnia))}</span>'
          + (f'<span class="kd">{dlugie} z długą historią</span>' if dlugie else "") + wyniki + "</button>")
-    gdzie = ("Wyniki z nocy po tym dniu; przy smaczkach ✔ seria utrzymała się, ✘ padła." if minal else
+    gdzie = ("Wyniki z nocy po tym dniu." if minal else
              "Mecze grane w nocy po tym dniu – godziny polskie.")
     licz = odmiana(len(ze), "mecz ze smaczkiem", "mecze ze smaczkami", "meczów ze smaczkami") \
         + (f" · ★{dlugie}" if dlugie else "")
@@ -337,15 +395,25 @@ def kafel(wynik, dzien, minal):
         ok, zle = bilans(ze)
         licz += f" · ✔{ok} ✘{zle}"
     bez = len(dnia) - len(ze)
+    sprawdz = _sprawdzenie_html(wynik, dzien) if minal and ze else ""
     if ze:
-        liga = (f'<details class="liga" open><summary><span>{e(sp.liga)}</span><span class="lic">{e(licz)}</span>'
+        # miniony dzień: na górze listy „przetrwały / padły”, karty meczów zwinięte pod nimi
+        liga = (f'<details class="liga"{"" if sprawdz else " open"}><summary><span>{e(sp.liga)}</span><span class="lic">{e(licz)}</span>'
                 '</summary>' + "".join(karta(p) for p in ze)
                 + (f'<p class="legenda">Bez serii: {mecze(bez)}.</p>' if bez else "") + "</details>")
     else:
         liga = (f'<div class="liga pusta"><span>{e(sp.liga)}</span><span class="lic">brak smaczków '
                 f'({mecze(len(dnia))})</span></div>')
-    panel = (f'<div class="kraj" data-k="{sp.kod}" hidden><p class="podsum">{gdzie} {e(sp.uwaga)}</p>' + liga + "</div>")
+    panel = (f'<div class="kraj" data-k="{sp.kod}" hidden><p class="podsum">{gdzie} {e(sp.uwaga)}</p>' + sprawdz + liga
+             + "</div>")
     return k, panel
+
+
+def czekajace(wyniki, dzis):
+    """Mecze ze smaczkami z minionych dni, które czekają na wynik – do stan.json obok strony (workflow „Czekanie na
+    terminarz” sprawdza, czy źródło już je ma, i wtedy odświeża stronę)."""
+    return [{"sport": w.sport.kod, "data": p.mecz.data.isoformat(), "id": p.mecz.id, "dom": p.mecz.h, "gosc": p.mecz.v}
+            for w in wyniki for p in w.pozycje if p.fakty and p.rezultat is None and p.mecz.data < dzis]
 
 
 def dane_html(wynik):

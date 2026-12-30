@@ -117,13 +117,15 @@ class TestStrona(unittest.TestCase):
 
     def test_kafelek_hokej(self):
         wiersze = [_wiersz(i, f"20{18 + i}-11-01", COL, SJS, 4, 1, sezon=2018 + i) for i in range(7)]
-        wiersze += [_wiersz(50, "2026-11-05", COL, SJS, 5, 2, sezon=2026),
+        wiersze += [_wiersz(52, "2026-11-04", COL, SJS, "", "", sezon=2026, stan="FUT"),  # rozegrany, bez wyniku
+                    _wiersz(50, "2026-11-05", COL, SJS, 5, 2, sezon=2026),
                     _wiersz(51, "2026-11-06", ANA, SJS, "", "", sezon=2026, stan="FUT")]
         hokej = H.policz(H.mecze_z_wierszy(wiersze), dt.date(2026, 10, 30), dt.date(2026, 11, 12))
         wyniki = pd.DataFrame([{"Date": pd.Timestamp("2026-09-01"), "Season": 2026, "home": "Luton",
                                 "visitor": "Sheffield Utd", "hgoal": 1, "vgoal": 1, "tier": 2}])
         term = [dl.Mecz(dt.datetime(2026, 11, 6, 20, 45), "Championship", "Luton", "Sheffield Utd")]
         html = os.path.join(self.tmp, "index.html")
+        html2 = os.path.join(self.tmp, "bez", "index.html")
         typowe = pd.DataFrame(columns=["1", "X", "2", "O", "B"], dtype=float)
         with mock.patch.object(dl, "fd_dane", return_value=(wyniki, term)), \
                 mock.patch("smaczki.rules.stawki_sezonow", return_value=typowe), \
@@ -131,7 +133,7 @@ class TestStrona(unittest.TestCase):
                 contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
             main(["dzis", "--dzis", "2026-11-06", "--hokej", "--zrodlo", "fd", "--dane", self.tmp, "--html", html,
                   "--raport", os.path.join(self.tmp, "r.txt")])
-            main(["dzis", "--dzis", "2026-11-06", "--zrodlo", "fd", "--dane", self.tmp, "--html", html + "2",
+            main(["dzis", "--dzis", "2026-11-06", "--zrodlo", "fd", "--dane", self.tmp, "--html", html2,
                   "--raport", os.path.join(self.tmp, "r.txt")])
         self.assertEqual(zbierz.call_count, 1)            # udawana data bez --hokej – bez pobierania NHL
         with open(html, encoding="utf-8") as f:
@@ -144,7 +146,17 @@ class TestStrona(unittest.TestCase):
         self.assertIn("✔ utrzymała się", strona)
         self.assertIn("brak smaczków (1 mecz)", strona)                              # 6.11: mecz NHL bez serii
         self.assertIn("Hokej (NHL):", strona)                                        # pozycja w „Skąd dane”
-        with open(html + "2", encoding="utf-8") as f:
+        # miniony dzień: które serie przetrwały, a które padły (nad kafelkami i w panelu hokeja)
+        self.assertIn('🏒 NHL: serie <span class="ok">✔ utrzymało się 1</span>', strona)
+        self.assertIn('<p class="spr-n ok">✔ Przetrwały (1)</p>', strona)
+        self.assertIn("<b>Colorado Avalanche – San Jose Sharks 5:2</b><br>Colorado Avalanche wygrał z San Jose Sharks "
+                      "7 razy z rzędu w 60 min, u siebie i na wyjeździe (od 2018 r.) → "
+                      '<span class="ok">trwa, teraz 8</span>', strona)
+        self.assertIn("⏳ Czekają na wynik: Colorado Avalanche – San Jose Sharks.", strona)  # 4.11
+        with open(os.path.join(self.tmp, "stan.json"), encoding="utf-8") as f:     # dla „Czekanie na terminarz”
+            self.assertEqual([(m["sport"], m["data"], m["id"]) for m in json.load(f)["czekaja"]],
+                             [("hokej", "2026-11-04", "52")])
+        with open(html2, encoding="utf-8") as f:
             self.assertNotIn('data-k="hokej"', f.read())
 
 

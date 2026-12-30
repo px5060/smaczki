@@ -422,21 +422,22 @@ margin:0;color:var(--ink);font-size:1rem;font-weight:650;list-style:none}
 .liga .card{margin:.5rem 0}
 .liga.pusta{display:flex;justify-content:space-between;padding:.75rem .8rem;color:var(--muted)}
 .liga.pusta .lic{font-size:.75rem}
-.kafle{display:grid;grid-template-columns:repeat(auto-fit,minmax(6.4rem,1fr));gap:.5rem;margin:.6rem 0 .4rem}
-.kafel{display:flex;flex-direction:column;align-items:flex-start;gap:.1rem;text-align:left;font:inherit;color:var(--ink);
-background:var(--card);border:1px solid var(--line);border-radius:14px;padding:.65rem .7rem;cursor:pointer;min-width:0}
-.kafel .kn{font-weight:700;font-size:.95rem}
-.kafel .ile{color:var(--star);font-weight:700;font-size:1.35rem;line-height:1.2}
-.kafel .km,.kafel .kd{font-size:.72rem;color:var(--muted)}
+.kafle{display:flex;flex-direction:column;gap:.45rem;margin:.6rem 0 .4rem}
+.kafel{display:flex;flex-direction:row;flex-wrap:wrap;align-items:baseline;column-gap:.7rem;row-gap:.1rem;text-align:left;
+font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-left:4px solid #2e9d5a;
+border-radius:14px;padding:.6rem .8rem;cursor:pointer;min-width:0;width:100%}
+.kafel .kn{font-weight:700;font-size:1rem}
+.kafel .ile{color:var(--star);font-weight:700;font-size:1.2rem;line-height:1.2}
+.kafel .km,.kafel .kd{font-size:.76rem;color:var(--muted)}
 .kafel .kd{color:var(--star)}
 .kafel.akt{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
-.kafel.pusty{cursor:default;opacity:.55}
-.kafel.sport{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;align-items:baseline;column-gap:.7rem;
-border-left:4px solid #3b7dd8;margin-top:.25rem}
+.kafel.pusty{cursor:default;opacity:.55;padding:.35rem .8rem;border-left-color:var(--line)}
+.kafel.pusty .kn{font-size:.9rem}
+.kafel.sport{border-left-color:#3b7dd8}
 .kafel.sport.kosz{border-left-color:#e07a1f}
-.kafel.sport+.kafel.sport{margin-top:0}
-.kafel.sport .ile{font-size:1.2rem}
-.kafel.sport.akt{border-left-color:var(--accent)}
+.kafel.ulubione{border-left-color:var(--accent)}
+.kafel.akt{border-left-color:var(--accent)}
+.kafle>div.kraj{margin:-.1rem 0 .4rem}
 .ulub{margin-left:auto;border:0;background:none;font:inherit;font-size:1.3rem;line-height:1;color:var(--muted);
 cursor:pointer;padding:.1rem .25rem;min-width:2rem}
 .badge+.ulub{margin-left:.3rem}
@@ -456,11 +457,20 @@ div.kraj[hidden]{display:none}
 .rez.czeka{font-size:.72rem;font-weight:600;color:var(--muted)}
 .kafel .kw{font-size:.72rem;color:var(--muted)}
 .podsum.minal{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:.5rem .7rem}
+.spr-n{font-weight:700;font-size:.9rem;margin:.55rem 0 .15rem}
+ul.spr{margin:0 0 .3rem;padding-left:1.1rem;font-size:.85rem}
+ul.spr li{margin:.2rem 0}
 .uw{color:var(--accent)}
 section.dzien[hidden]{display:none}
 .predykcja{border:2px solid var(--accent);border-radius:14px;padding:.8rem .9rem;margin:1.6rem 0 .6rem;
 background:var(--card)}
 .predykcja b{display:block;color:var(--accent);font-size:.8rem;text-transform:uppercase;letter-spacing:.04em}
+details.predykcja>summary{display:block;list-style:none;color:inherit;font-size:inherit;font-weight:inherit;margin:0;
+position:relative;padding-right:1.4rem}
+details.predykcja>summary::-webkit-details-marker{display:none}
+details.predykcja>summary::after{content:"▾";position:absolute;right:0;top:0;color:var(--muted);font-size:1rem}
+details.predykcja[open]>summary::after{content:"▴"}
+details.predykcja>summary .pt+.pt{margin-top:.15rem}
 .predykcja .pm{font-weight:650;margin:.3rem 0 .15rem}
 .predykcja .pt{font-weight:650;font-size:1.05rem}
 .predykcja .pw{font-size:.8rem;color:var(--muted);margin-top:.3rem}
@@ -856,9 +866,10 @@ def _predykcja_html(pr, skut, tytul="Ostateczna predykcja dnia", typy=None):
     p, t, _ = pr
     wynik = (f'<div class="pt">Wynik: {p.rezultat[0]}:{p.rezultat[1]}{_znak_typu(p, t.typ)}</div>'
              if p.rezultat else "")
-    return (f'<div class="predykcja"><b>{e(tytul)}</b><div class="pm">{e(nag)}</div>'
-            f'<div class="pt">{e(typ)}</div>{wynik}<div class="pw">{e(why)}</div>'
-            + (f'<div class="pw">{e(hist)}</div>' if hist else "") + lista + "</div>")
+    # zwijana: zwinięta pokazuje mecz, typ i wynik; po rozwinięciu uzasadnienie, historia i wszystkie typy dnia
+    return (f'<details class="predykcja"><summary><b>{e(tytul)}</b><div class="pm">{e(nag)}</div>'
+            f'<div class="pt">{e(typ)}</div>{wynik}</summary><div class="pw">{e(why)}</div>'
+            + (f'<div class="pw">{e(hist)}</div>' if hist else "") + lista + "</details>")
 
 
 def _liga_html(nazwa, mecze_ligi, skut, otwarta=False):
@@ -902,6 +913,7 @@ def _kafle_html(dnia, info, skut, sporty=(), dzien=None, minal=False):
         if not mecze_kraju:
             kafle.append(f'<button type="button" class="kafel pusty" data-k="{kod}" disabled>'
                          f'<span class="kn">{e(k["nazwa"])}</span><span class="km">brak meczów</span></button>')
+            kraje.append("")
             continue
         dlugie = sum(1 for p in mecze_kraju if p.dluga_historia)
         kafle.append(f'<button type="button" class="kafel" data-k="{kod}" aria-expanded="false">'
@@ -926,11 +938,16 @@ def _kafle_html(dnia, info, skut, sporty=(), dzien=None, minal=False):
                         '<p class="empty ul-pusto">Brak ulubionych tego dnia – dotknij ♡ przy meczu w lidze, '
                         'a mecz pojawi się tutaj. Tu też go usuniesz (♥). Lista jest zapisana tylko w tym telefonie.</p>'
                         '</div>')
-    return f'<div class="kafle">{"".join(kafle)}</div>' + "".join(kraje)
+    # paski jeden pod drugim; panel kraju/sportu otwiera się tuż pod klikniętym paskiem
+    return '<div class="kafle">' + "".join(k + p for k, p in zip(kafle, kraje)) + "</div>"
 
 
-def _podsumowanie_dnia(dnia, pr):
-    """Miniony dzień: ile serii się utrzymało / padło, ile ostatecznych typów weszło, czy weszła predykcja dnia."""
+def _podsumowanie_dnia(dnia, pr, sporty_linie=()):
+    """Miniony dzień: ile serii się utrzymało / padło, ile ostatecznych typów weszło, czy weszła predykcja dnia;
+    sporty_linie – to samo dla hokeja i NBA (sporty.linia_dnia), każdy sport w osobnej linii."""
+    if not dnia:
+        return ('<p class="podsum minal">Jak sprawdziły się smaczki:<br>' + "<br>".join(sporty_linie)
+                + '<br>Które serie przetrwały, a które padły – po kliknięciu paska sportu.</p>')
     ok, zle = bilans_serii(dnia)
     ost = [wszedl(p, p.ostateczny.typ) for p in dnia if p.ostateczny is not None]
     ost = [w for w in ost if w is not None]
@@ -946,8 +963,11 @@ def _podsumowanie_dnia(dnia, pr):
         if w is not None:
             czesci.append("predykcja dnia: " + ('<span class="ok">✔ trafiona</span>' if w
                                                  else '<span class="zle">✘ nietrafiona</span>'))
-    return ('<p class="podsum minal">' + ("Rozegrane – " if (ok or zle) else "") + " · ".join(czesci) +
-            '. Smaczki i typy tak, jak wyglądały rano w dniu meczu.</p>')
+    pilka = ("Rozegrane – " if (ok or zle) else "") + " · ".join(czesci)
+    if sporty_linie:
+        pilka = "⚽ Piłka: " + pilka + "<br>" + "<br>".join(sporty_linie) + "<br>Szczegóły po kliknięciu kafelka"
+    return '<p class="podsum minal">' + pilka + '. Smaczki i typy tak, jak wyglądały rano w dniu meczu.</p>'
+
 
 
 def raport_html(pozycje, info, dzis, od, do):
@@ -981,7 +1001,8 @@ def raport_html(pozycje, info, dzis, od, do):
             f'<span class="ile">{ile}</span></button>')
         tresc = _kafle_html(dnia, info, skut, sporty, dzien, minal)
         pr = predykcja(dnia)
-        podsum = _podsumowanie_dnia(dnia, pr) if minal and dnia else ""
+        linie = [x for x in (S.linia_dnia(w, dzien) for w in sporty) if x] if minal else []
+        podsum = _podsumowanie_dnia(dnia, pr, linie) if minal and (dnia or linie) else ""
         bez_pr = '<p class="empty">Brak serii – brak ostatecznej predykcji tego dnia.</p>' if dnia else ""
         panele.append(f'<section class="dzien" data-d="{iso}"><h2>{e(naglowek_dnia(dzien, dzis))}</h2>'
                       + podsum + tresc

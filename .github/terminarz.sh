@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
-# Czekanie na nowy terminarz football-data.co.uk (workflow „Czekanie na terminarz”).
+# Czekanie na nowy terminarz football-data.co.uk i na wyniki NHL/NBA (workflow „Czekanie na terminarz”).
 # Co CO_ILE sekund: data pliku fixtures.csv (nagłówek Last-Modified) porównana z ostatnią udaną albo trwającą
 # aktualizacją strony („Smaczki dnia”). Terminarz nowszy niż strona -> uruchomienie „Smaczki dnia”.
-# Koniec: gdy dzisiejszy terminarz jest już na stronie, po KONIEC_UTC albo – przed limitem 6 h zadania GitHuba –
-# przekazanie czekania nowemu uruchomieniu tego workflow.
-# Zmienne: GH_TOKEN, REPO, REF, URL, KONIEC_UTC, CO_ILE; NA_SUCHO=1 – tylko wypisuje, nic nie uruchamia (test).
+# Wyniki NHL/NBA: strona zapisuje stan.json z meczami ze smaczkami, które czekają na wynik; gdy źródło już go ma
+# (.github/wyniki.py), też uruchamia „Smaczki dnia” – rano widać, które serie przetrwały, a które padły.
+# Koniec: gdy dzisiejszy terminarz jest już na stronie i nic nie czeka na wynik, po KONIEC_UTC albo – przed limitem
+# 6 h zadania GitHuba – przekazanie czekania nowemu uruchomieniu tego workflow.
+# Zmienne: GH_TOKEN, REPO, REF, URL, STAN, KONIEC_UTC, CO_ILE; NA_SUCHO=1 – tylko wypisuje, nic nie uruchamia (test).
 set -u
 
 start=$(date +%s)
@@ -24,23 +26,45 @@ while :; do
         2>/dev/null) || ost=""
   lm_s=$(date -u -d "$lm" +%s 2>/dev/null) || lm_s=""
   ost_s=$(date -u -d "$ost" +%s 2>/dev/null) || ost_s=""
+  terminarz=0   # 1 – dzisiejszy terminarz jest na stronie albo właśnie się liczy
+  uruchomiono=0
   if [ -z "$lm" ] || [ -z "$lm_s" ] || [ -z "$ost" ] || [ -z "$ost_s" ]; then
     echo "$(date -u +%H:%M) brak daty terminarza ('$lm') albo listy aktualizacji ('$ost') – sprawdzę ponownie."
   else
     swiezy=1
     if [ "$lm_s" -gt "$ost_s" ]; then
       echo "$(date -u +%H:%M) terminarz z $lm, strona z $ost – uruchamiam „Smaczki dnia”."
-      uruchom smaczki.yml || { swiezy=0; echo "  nie udało się uruchomić – spróbuję przy następnym sprawdzeniu."; }
+      if uruchom smaczki.yml; then uruchomiono=1
+      else swiezy=0; echo "  nie udało się uruchomić – spróbuję przy następnym sprawdzeniu."; fi
     fi
     if [ "$swiezy" = 1 ] && [ "$(date -u -d "$lm" +%F)" = "$dzis" ]; then
-      echo "Dzisiejszy terminarz ($lm) jest na stronie albo właśnie się liczy – koniec czekania."
-      exit 0
+      terminarz=1
+      echo "$(date -u +%H:%M) dzisiejszy terminarz ($lm) jest na stronie albo właśnie się liczy."
+    else
+      echo "$(date -u +%H:%M) czekam na dzisiejszy terminarz (ostatni z $lm)."
     fi
-    echo "$(date -u +%H:%M) czekam na dzisiejszy terminarz (ostatni z $lm)."
+  fi
+  # wyniki NHL/NBA: 0 – źródło ma nowe wyniki, 1 – mecze jeszcze czekają, 2 – nic nie czeka
+  wyniki=2
+  if [ -n "${STAN:-}" ]; then
+    python3 "$(dirname "$0")/wyniki.py" "$STAN"; wyniki=$?
+  fi
+  if [ "$wyniki" = 0 ] && [ "$uruchomiono" = 0 ]; then
+    # strona i stan.json zmieniają się kilka minut po uruchomieniu – nie uruchamiamy drugi raz zaraz po pierwszym
+    if [ -n "$ost_s" ] && [ $(( $(date +%s) - ost_s )) -lt 1200 ]; then
+      echo "  aktualizacja strony ruszyła przed chwilą ($ost) – sprawdzę ponownie."
+    else
+      echo "  uruchamiam „Smaczki dnia” z nowymi wynikami."
+      uruchom smaczki.yml || echo "  nie udało się uruchomić – spróbuję przy następnym sprawdzeniu."
+    fi
+  fi
+  if [ "$terminarz" = 1 ] && [ "$wyniki" = 2 ]; then
+    echo "Terminarz jest na stronie i nic nie czeka na wynik – koniec czekania."
+    exit 0
   fi
   teraz=$(date +%s)
   if [ "$teraz" -ge "$koniec" ]; then
-    echo "Po ${KONIEC_UTC:-18:00} UTC – dziś bez nowego terminarza, koniec czekania."
+    echo "Po ${KONIEC_UTC:-18:00} UTC – koniec czekania na dziś."
     exit 0
   fi
   if [ "$teraz" -ge "$limit" ]; then

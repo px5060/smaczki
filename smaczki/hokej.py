@@ -170,6 +170,7 @@ SPORT = sporty.Sport(
     maks_faktow=C.HOKEJ_MAKS_FAKTOW, skutecznosc_od=C.HOKEJ_SKUTECZNOSC_OD,
     min_seria_zdania={"O": C.HOKEJ_MIN_SERIA_GOLI, "U": C.HOKEJ_MIN_SERIA_GOLI},
     dogrywki={"OT": " d.", "SO": " k."},
+    opoznienie="API NHL podaje wynik zaraz po meczu, strona dociąga go przy najbliższym odświeżeniu",
     uwaga="Tylko sezon zasadniczy; „w 60 min” = w regulaminowym czasie (dogrywka i karne to remis po 60 min).")
 
 ZRODLO = ("oficjalne API NHL (api-web.nhle.com; pełna historia od 1917/18, drużyny przeniesione do innego miasta "
@@ -186,7 +187,7 @@ def _mecz_z_wiersza(x, fr, nazwy):
     wynik = None
     if x["stan"] in ZAKONCZONE and x["dom_gole"] not in ("", None) and x["gosc_gole"] not in ("", None):
         wynik = (int(x["dom_gole"]), int(x["gosc_gole"]), x["koniec"] or "REG")
-    return Mecz(dt.date.fromisoformat(x["data"]), start, int(x["sezon"]), d, g, nazwy[d], nazwy[g], wynik)
+    return Mecz(dt.date.fromisoformat(x["data"]), start, int(x["sezon"]), d, g, nazwy[d], nazwy[g], wynik, str(x["id"]))
 
 
 def mecze_z_wierszy(wiersze):

@@ -4,6 +4,7 @@ Kraje i ligi: plik ligi.json (włączone kraje i poziomy), jednorazowo --ligi sp
 """
 import argparse
 import datetime as dt
+import json
 import os
 import sys
 import urllib.parse
@@ -14,6 +15,7 @@ import pandas as pd
 from . import config as C
 from . import hokej as H
 from . import kosz as K
+from . import sporty as S
 from . import kopia, skutecznosc
 from .data_loader import (BladDanych, Mecz, pobierz_archiwum, wczytaj_archiwum, wlaczone_ligi,
                           wybierz_ligi, zbierz, zbierz_kraje)
@@ -275,6 +277,10 @@ def cmd_terminarz(a, dzienny):
     if a.html:
         _zapisz(a.html, raport_html(minione + pozycje, info, dzis, od, do))
         print(f"\nStrona: {a.html}")
+        if "sporty" in info:  # mecze NHL/NBA czekające na wynik – dla workflow „Czekanie na terminarz”
+            stan = {"zbudowano": dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"),
+                    "czekaja": S.czekajace(info["sporty"], dzis)}
+            _zapisz(os.path.join(os.path.dirname(a.html) or ".", "stan.json"), json.dumps(stan, ensure_ascii=False))
     temat = getattr(a, "ntfy", None) or os.environ.get("NTFY_TOPIC", "").strip()
     if dzienny and temat and not a.dzis and dt.datetime.now().hour < C.NTFY_OD_GODZINY:
         print(f"Przed {C.NTFY_OD_GODZINY}:00 – powiadomienie wyśle późniejsze odświeżenie.")
