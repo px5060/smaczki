@@ -181,7 +181,8 @@ gra głównie w niedziele i poniedziałki, MLB od końca marca do końca wrześn
 najbliższe: nd 03.01 ›” – kliknięcie przenosi do tego dnia z otwartym sportem; poza sezonem „przerwa między sezonami”. Jedna seria:
 **wygrana** (w NFL licząc dogrywkę; remis przerywa serię obu drużyn) w obu układach – u gospodarza z tym rywalem i we
 wszystkich meczach pary. Progi jak wszędzie (od 4 meczów, rzadkość ≥ 1,3), `MLB_*` i `NFL_*` w `smaczki/config.py`,
-`--bez-mlb` / `--bez-nfl` – strona bez paska. Tylko sezon zasadniczy; franczyzy po przeprowadzkach razem (MLB: stałe
+`--bez-mlb` / `--bez-nfl` – strona bez paska. Tylko sezon zasadniczy (w NFL bez meczów przedsezonowych – bukmacherzy
+wliczają je do historii pary, stąd inne wyniki niż na stronie; dopisek w panelu NFL i pod „Ostatnie mecze tej pary”); franczyzy po przeprowadzkach razem (MLB: stałe
 identyfikatory w API, np. Montreal Expos → Washington Nationals; NFL: Oakland → Las Vegas Raiders, San Diego → Los Angeles
 Chargers, St. Louis → Los Angeles Rams). NFL: AFL 1960–69 liczona (jak w oficjalnych statystykach), AAFC 1946–49 nie.
 **Kursy bukmacherów (NFL):** nflverse podaje kurs na zwycięzcę (moneyline, przeliczony na dziesiętny) – na karcie przy typie
