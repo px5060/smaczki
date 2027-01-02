@@ -43,6 +43,7 @@ class Sport:
     sezon_w_roku: bool = False  # sezon w jednym roku kalendarzowym (MLB), a nie przez dwa (2024/25)
     rodzaj_tabeli: str = "proc"  # tabela ligi (tabele.py): "nhl" – punkty 2/1/0, "proc" – odsetek wygranych
     gole: str = "Punkty"        # jak nazywać zdobyte/stracone w tabeli (Gole, Punkty, Runy)
+    zakres: str = "Tylko sezon zasadniczy."  # dopisek pod „Ostatnie mecze tej pary”
 
 
 @dataclass
@@ -285,7 +286,7 @@ def _ostatnie_html(p):
     return (f'<details><summary>Ostatnie mecze tej pary ({len(p.ostatnie)})</summary>'
             f'<table><thead><tr><th>data</th><th>mecz</th><th class="c">wynik</th></tr></thead>'
             f'<tbody>{wiersze}</tbody></table><p class="legenda">{e(dogr) + ". " if dogr else ""}'
-            'Tylko sezon zasadniczy.</p></details>')
+            f'{e(sp.zakres)}</p></details>')
 
 
 def karta(p):

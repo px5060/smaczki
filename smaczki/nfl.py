@@ -147,8 +147,11 @@ SPORT = sporty.Sport(
     min_seria=C.NFL_MIN_SERIA, min_rzadkosc=C.NFL_MIN_RZADKOSC, prog_dnia=C.NFL_PROG_DNIA,
     maks_faktow=C.NFL_MAKS_FAKTOW, skutecznosc_od=C.NFL_SKUTECZNOSC_OD,
     dogrywki={"OT": " d."},
-    uwaga="Tylko sezon zasadniczy; drużyny z jednej dywizji grają ze sobą dwa razy w sezonie, inne – rzadko. "
+    uwaga="Tylko sezon zasadniczy, bez meczów przedsezonowych (bukmacherzy wliczają je do historii pary, "
+          "stąd mogą pokazywać inne wyniki) i bez play-offów; drużyny z jednej dywizji grają ze sobą dwa razy "
+          "w sezonie, inne – rzadko. "
           "Kurs – bukmacherski na zwycięzcę (nflverse).",
+    zakres="Tylko sezon zasadniczy, bez meczów przedsezonowych.",
     opoznienie="nflverse dopisuje wyniki zwykle w ciągu kilku godzin po meczu")
 
 ZRODLO = ("archiwum FiveThirtyEight do 1998 (github.com/fivethirtyeight/nfl-elo-game; od 1920, z AFL) i nflverse od 1999 "
